@@ -1,0 +1,179 @@
+# BrowseRecon: Chrome vs Edge browser forensics
+
+SEC-435 Digital Forensics project: a comparative analysis of potential evidence locations in
+Google Chrome and Microsoft Edge on Windows.
+
+`BrowseRecon` acquires browser profiles in a forensically sound way, records a tamper-evident chain of
+custody, runs Hindsight on the copies, compares where each artifact lives in Chrome and Edge
+(with record counts), optionally analyses a memory image (Volatility 3) and a disk image
+(The Sleuth Kit), and writes a self-contained HTML report.
+
+## Install (Windows, Python 3.10+)
+
+```powershell
+py -m venv .venv
+.venv\Scripts\activate
+pip install -e .            # core: jinja2, psutil
+pip install pyhindsight     # optional: Hindsight parsing
+pip install volatility3     # optional: memory analysis
+# optional: The Sleuth Kit for Windows, with its bin\ folder on PATH
+browserecon deps                    # shows what is installed, with versions
+```
+
+If Hindsight or Volatility are installed in a different environment, point browserecon at them with
+`BROWSERECON_HINDSIGHT=<path to hindsight(.exe|.py)>` or `BROWSERECON_VOL=<path to vol(.exe|.py)>`.
+
+## Quick start
+
+```powershell
+# Close Chrome and Edge first (or see "Running browsers" below)
+browserecon run-all --case-id C001 --examiner "Your Name" --case-dir D:\cases
+start D:\cases\C001\report\report.html
+```
+
+Step by step:
+
+```powershell
+browserecon init    --case-id C001 --examiner "Your Name" --case-dir D:\cases --notes "Lab VM 1"
+browserecon acquire --case D:\cases\C001 [--browser chrome|edge|both] [--profile "Profile 1"] [--skip-cache]
+browserecon parse   --case D:\cases\C001                       # Hindsight on every profile
+browserecon compare --case D:\cases\C001                       # comparison table + timeline
+browserecon memory  --case D:\cases\C001 --image mem.raw       # optional, Volatility 3
+browserecon disk    --case D:\cases\C001 --image disk.dd       # optional, The Sleuth Kit
+browserecon verify  --case D:\cases\C001                       # re-hash evidence + check custody chain
+browserecon report  --case D:\cases\C001
+```
+
+Every subcommand accepts `--examiner` to record who performed that step (custody transfer).
+`--source-root` acquires from an offline folder that contains `Users\` (for example a mounted
+image) instead of the live `%LOCALAPPDATA%`.
+
+### Try it without Windows or real data
+
+```bash
+python tests/fixtures/make_profiles.py demo_src        # synthetic Chrome + Edge profiles
+browserecon run-all --case-id DEMO --examiner "Demo" --case-dir cases --source-root demo_src
+```
+
+## Case folder
+
+```
+C001/
+  case.json                        examiner, case ID, created (UTC), tool version
+  custody/chain_of_custody.jsonl   append-only, hash-chained log
+  evidence/<browser>/<profile>/    pristine copies, read-only, never opened by tools
+  working/<browser>/<profile>/     duplicate that analysis tools open
+  manifests/acquisition_manifest.csv   per-file SHA-256 pre/copy/post, MAC times, status
+  output/hindsight/  output/analysis/  output/memory/  output/disk/
+  report/report.html
+```
+
+## How the originals are protected
+
+* Sources are only ever opened with `open(path, "rb")`. Nothing is written under `User Data`,
+  and the tool refuses to run if the case folder is inside it.
+* Every file is hashed **before** copying, the **copy** is hashed, and the source is hashed again
+  **after** copying. Status per file:
+
+  | Status | Meaning |
+  |---|---|
+  | `OK` | pre = copy = post |
+  | `SOURCE_CHANGED` | pre ≠ post: the browser wrote to the file during acquisition |
+  | `COPY_MISMATCH` | source unchanged but the copy differs: copy is not trustworthy |
+  | `LOCKED_SKIPPED` | file could not be read (locked by a running browser) |
+  | `VIA_VSS` | read from a Volume Shadow Copy because the live file was locked |
+
+* SQLite `-wal` / `-journal` files are copied with their databases, so uncommitted records survive.
+* Evidence copies are set read-only. A second copy in `working/` is what SQLite, Hindsight and
+  the counters open, because SQLite may create `-shm`/`-wal` files when a database is opened.
+  `browserecon verify` re-hashes `evidence/` at the end to show it never changed.
+* Evidence is never overwritten: acquiring the same profile twice into one case is refused.
+
+### Running browsers
+
+`--live-mode refuse` (default) stops if `chrome.exe` or `msedge.exe` is running.
+`--live-mode shadow` (run as Administrator) creates a Volume Shadow Copy, copies locked files
+from the snapshot and deletes the snapshot afterwards; both steps are logged.
+`--live-mode best-effort` copies what it can and flags the rest.
+
+## Chain of custody log
+
+One JSON object per line. Each entry holds the SHA-256 of the previous entry, so editing,
+deleting or reordering any line is detected by `browserecon verify`. The first entry records the
+environment (host, OS, OS user, Python, browserecon and every dependency version).
+
+```json
+{"seq": 12, "utc": "2026-12-09T18:02:11.123Z", "case_id": "C001", "examiner": "Name",
+ "level": "WARN", "action": "acquire.file.flag", "target": "C:\\...\\History",
+ "details": {"status": "SOURCE_CHANGED", "sha256_pre": "...", "sha256_copy": "...", "sha256_post": "..."},
+ "prev_hash": "<entry_hash of seq 11>", "entry_hash": "<sha256 of this entry>"}
+```
+
+Note: a hash chain makes tampering *detectable*, not impossible. For coursework, record the final
+`entry_hash` in your notes or report so the whole log can be checked against it later.
+
+## Comparison table
+
+Defined in `src/browserecon/artifacts.py` (single source of truth). Counts come from BrowseRecon's own read-only
+queries, so they cross-check Hindsight rather than depend on it.
+
+| Artifact | Location (relative to profile) | Counted as |
+|---|---|---|
+| History (URLs) | `History` | rows in `urls` |
+| Visits | `History` | rows in `visits`, plus `SUM(urls.visit_count)` |
+| Downloads | `History` | rows in `downloads` |
+| Cookies | `Network\Cookies` (older: `Cookies`) | rows in `cookies` |
+| Cache | `Cache\Cache_Data` | cache entry files |
+| Autofill | `Web Data` | rows in `autofill` |
+| Bookmarks | `Bookmarks` (JSON) | URL nodes |
+| Sessions | `Sessions\Session_*`, `Tabs_*` | files |
+| Extensions | `Extensions\<id>\<version>` | extension folders (names from manifest.json) |
+| Saved logins | `Login Data` | rows in `logins` (never decrypted) |
+| Top sites | `Top Sites` | rows in `top_sites` |
+| Collections (Edge only) | `Collections\collectionsSQLite` | rows in `items` |
+
+Outputs: `output/analysis/comparison.csv`, `comparison.json`, `timeline.csv`.
+
+## Optional modules
+
+All are detected at run time. If one is missing the step is skipped, logged, and shown as
+"Not run" in the report.
+
+* **Hindsight**: `hindsight -i <working profile> -o <out> -f sqlite -b Chrome|Edge -t UTC`.
+  Output and a summary of record types per profile are hashed and logged.
+* **Volatility 3**: `windows.pslist` finds chrome.exe / msedge.exe PIDs, `windows.memmap --dump`
+  dumps each, and the dumps are scanned for URLs (ASCII and UTF-16). Dumps are hashed and then
+  deleted unless `--keep-dumps`. URLs from Incognito / InPrivate windows only exist in RAM, so
+  this is where they show up. The first run downloads Windows symbol tables and can be slow.
+* **The Sleuth Kit**: `mmls` finds NTFS partitions, `fls -r -d -p` lists deleted entries under the
+  Chrome/Edge User Data paths, `icat` recovers them (hashed and logged), and `blkls -s` streams
+  slack space through a URL / SQLite-header scan. Entries whose MFT record was reallocated are
+  listed but not recovered (their content belongs to another file) unless `--recover-realloc`.
+  Slack-space results are fragments and should be treated as leads. E01 images need a TSK build
+  with libewf; otherwise convert to raw first.
+
+Capturing test images on a lab VM: RAM with WinPmem or DumpIt, disk with FTK Imager.
+
+## Tests
+
+```bash
+pip install -e .[dev]
+pytest
+```
+
+35 tests using synthetic profiles built with real Chromium table names (no personal data).
+They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
+custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
+report rendering, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test
+runs the real Sleuth Kit on a small FAT image if `fls`, `icat` and mtools are installed.
+
+Manual end-to-end check on a Windows VM: install both browsers, browse a few known sites in each
+(including one Incognito/InPrivate window), download a file, add a bookmark, then run
+`browserecon run-all` with browsers closed, and again with them open using `--live-mode shadow`.
+
+## Limitations
+
+* Cookie values, saved passwords and card numbers are encrypted (DPAPI / AES-GCM) and are not
+  decrypted. Only counts and metadata are reported.
+* SNSS session files are counted, not parsed (Hindsight parses them).
+* Table names vary across Chromium versions; a missing table is reported, not treated as zero.

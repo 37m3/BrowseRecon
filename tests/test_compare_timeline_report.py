@@ -1,0 +1,52 @@
+from browserecon.acquisition import acquire
+from browserecon.compare import build_comparison, format_table
+from browserecon.discovery import discover
+from browserecon.report.render import render
+from browserecon.timeline import build_timeline
+
+
+def _acquired(case, source_tree):
+    acquire(case, discover(["chrome", "edge"], source_root=str(source_tree)), check_running=False)
+    return case
+
+
+def test_comparison_counts(case, source_tree):
+    rows = {r["artifact"]: r for r in build_comparison(_acquired(case, source_tree))["rows"]}
+    assert (rows["history"]["chrome_count"], rows["history"]["edge_count"]) == (8, 5)
+    # visit_count = (i % 3) + 1 for i = 1..n
+    assert rows["visits"]["chrome_count"] == sum((i % 3) + 1 for i in range(1, 9))
+    assert rows["downloads"]["chrome_count"] == 3 and rows["downloads"]["edge_count"] == 1
+    assert rows["cookies"]["chrome_count"] == 12 and rows["cookies"]["edge_count"] == 7
+    assert rows["cookies"]["chrome_path"].endswith(r"Network\Cookies")
+    assert rows["cache"]["chrome_count"] == 8                      # index file excluded
+    assert rows["autofill"]["edge_count"] == 2
+    assert rows["bookmarks"]["chrome_count"] == 5
+    assert rows["sessions"]["edge_count"] == 2
+    assert rows["extensions"]["edge_count"] == 2
+    assert rows["collections"]["chrome_path"] == "n/a" and rows["collections"]["edge_count"] == 2
+    assert rows["history"]["edge_path"].startswith(r"%LOCALAPPDATA%\Microsoft\Edge")
+    assert "Edge only" in format_table(build_comparison(case))
+
+
+def test_counting_does_not_modify_evidence(case, source_tree):
+    from browserecon.acquisition import verify_evidence
+    _acquired(case, source_tree)
+    build_comparison(case); build_timeline(case)
+    assert verify_evidence(case)["mismatched"] == []
+
+
+def test_timeline_sorted_and_both_browsers(case, source_tree):
+    events = build_timeline(_acquired(case, source_tree))
+    assert events == sorted(events, key=lambda e: e["utc"])
+    assert {e["browser"] for e in events} == {"chrome", "edge"}
+    assert {"visit", "download", "cookie_created", "autofill", "bookmark_added"} <= {e["event"] for e in events}
+
+
+def test_report_renders(case, source_tree):
+    _acquired(case, source_tree)
+    build_comparison(case); build_timeline(case)
+    html = render(case).read_text(encoding="utf-8")
+    for s in ("TEST-001", "Test Examiner", "Network\\Cookies", "Collections (Edge only)",
+              "Hash chain verified", "Not run"):
+        assert s in html
+    assert "<script>alert" not in html

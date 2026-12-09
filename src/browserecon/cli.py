@@ -1,0 +1,242 @@
+"""browserecon command-line interface."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+from .case import Case, CaseError, resolve_case
+from .custody import log_command
+
+
+def _case(args) -> Case:
+    case = resolve_case(args.case, getattr(args, "case_dir", None))
+    if getattr(args, "examiner", None):
+        case.custody.examiner = args.examiner  # who performed this step (custody transfer)
+    log_command(case.custody)
+    return case
+
+
+def cmd_init(args) -> int:
+    case = Case.create(args.case_dir, args.case_id, args.examiner, args.notes or "")
+    print(f"Case created: {case.root}")
+    return 0
+
+
+def cmd_acquire(args, case: Case | None = None) -> int:
+    from .acquisition import acquire, AcquisitionRefused
+    from .discovery import discover
+    case = case or _case(args)
+    browsers = ["chrome", "edge"] if args.browser == "both" else [args.browser]
+    profiles = discover(browsers, local_appdata=args.local_appdata, source_root=args.source_root,
+                        profile_filter=args.profile)
+    case.custody.log("discover", details={"browsers": browsers, "source_root": args.source_root,
+                                          "profiles": [f"{p.browser}:{p.path}" for p in profiles]})
+    if not profiles:
+        print("No Chrome/Edge profiles found.", file=sys.stderr)
+        return 2
+    for p in profiles:
+        print(f"  found {p.browser:6} {p.name:12} ({p.display_name})  {p.path}")
+    try:
+        res = acquire(case, profiles, live_mode=args.live_mode, skip_cache=args.skip_cache,
+                      check_running=not args.source_root)
+    except AcquisitionRefused as exc:
+        case.custody.log("acquire.refused", details={"reason": str(exc)}, level="ERROR")
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 3
+    print(f"Acquired {len(res.records)} files: {res.counts()}")
+    for r in res.flagged:
+        print(f"  [{r.status}] {r.browser}/{r.profile}/{r.relative_path}  {r.error or ''}")
+    return 1 if any(r.status == "COPY_MISMATCH" for r in res.records) else 0
+
+
+def cmd_verify(args, case: Case | None = None) -> int:
+    from .acquisition import verify_evidence
+    case = case or _case(args)
+    res = verify_evidence(case)
+    out = case.out("analysis") / "verify.json"
+    out.write_text(json.dumps(res, indent=2), encoding="utf-8")
+    print(f"Evidence files verified: {res['verified']}  mismatched: {len(res['mismatched'])}  "
+          f"missing: {len(res['missing'])}  custody chain: {'OK' if res['custody_chain_ok'] else 'BROKEN'}")
+    for p in res["custody_problems"]:
+        print("  " + p)
+    return 0 if not res["mismatched"] and not res["missing"] and res["custody_chain_ok"] else 1
+
+
+def cmd_parse(args, case: Case | None = None) -> int:
+    from .integrations import hindsight
+    case = case or _case(args)
+    res = hindsight.run(case, timeout=args.timeout)
+    (case.out("hindsight") / "hindsight_results.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+    if res["status"] == "not_run":
+        print(f"Hindsight skipped: {res['reason']}")
+        return 0
+    for prof, r in res["profiles"].items():
+        print(f"  {prof}: {r['status']}")
+    return 0
+
+
+def cmd_compare(args, case: Case | None = None) -> int:
+    from .compare import build_comparison, format_table
+    from .timeline import build_timeline
+    case = case or _case(args)
+    result = build_comparison(case)
+    events = build_timeline(case)
+    print(format_table(result))
+    print(f"\nTimeline: {len(events)} events -> output/analysis/timeline.csv")
+    return 0
+
+
+def cmd_memory(args, case: Case | None = None) -> int:
+    from .integrations import volatility
+    case = case or _case(args)
+    res = volatility.run(case, args.memory_image, keep_dumps=args.keep_dumps, max_pids=args.max_pids)
+    if res["status"] != "ran":
+        print(f"Memory analysis {res['status']}: {res.get('reason')}")
+        (case.out("memory") / "memory_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+        return 0 if res["status"] == "not_run" else 1
+    for b, s in res["browsers"].items():
+        print(f"  {b}: {s['unique_urls']} unique URLs in RAM")
+    return 0
+
+
+def cmd_disk(args, case: Case | None = None) -> int:
+    from .integrations import sleuthkit
+    case = case or _case(args)
+    res = sleuthkit.run(case, args.disk_image, offset=args.offset, slack=not args.no_slack,
+                        recover_realloc=args.recover_realloc)
+    if res["status"] != "ran":
+        print(f"Disk analysis {res['status']}: {res.get('reason')}")
+        (case.out("disk") / "disk_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+        return 0
+    print(f"  deleted entries: {res['deleted_counts']}  recovered: {res['recovered_counts']}")
+    return 0
+
+
+def cmd_report(args, case: Case | None = None) -> int:
+    from .report.render import render
+    case = case or _case(args)
+    out = render(case, timeline_limit=args.timeline_limit)
+    print(f"Report: {out}")
+    return 0
+
+
+def cmd_run_all(args) -> int:
+    case_root = Path(args.case_dir) / args.case_id
+    case = Case(case_root) if (case_root / "case.json").exists() else \
+        Case.create(args.case_dir, args.case_id, args.examiner, args.notes or "")
+    log_command(case.custody)
+    rc = cmd_acquire(args, case)
+    if rc in (2, 3):
+        return rc
+    cmd_parse(args, case)
+    cmd_compare(args, case)
+    if args.memory_image:
+        cmd_memory(args, case)
+    if args.disk_image:
+        cmd_disk(args, case)
+    v = cmd_verify(args, case)
+    cmd_report(args, case)
+    return v or rc
+
+
+def cmd_deps(_args) -> int:
+    from .integrations.deps import detect_all
+    for name, d in detect_all().items():
+        state = f"{d.version or 'installed'}" if d.available else f"MISSING  ({d.hint})" if d.hint else "MISSING"
+        print(f"  {name:12} {state}  {d.location or ''}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="browserecon", description="BrowseRecon: Chrome vs Edge (SEC-435)")
+    p.add_argument("--version", action="version", version=f"browserecon {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    def case_args(sp, examiner_required=False):
+        sp.add_argument("--case", required=True, help="Case folder path, or case ID with --case-dir")
+        sp.add_argument("--case-dir", help="Parent folder holding cases")
+        sp.add_argument("--examiner", required=examiner_required,
+                        help="Examiner performing this step (defaults to the case examiner)")
+
+    def acquire_args(sp):
+        sp.add_argument("--browser", choices=["chrome", "edge", "both"], default="both")
+        sp.add_argument("--profile", help="Only this profile (folder or display name)")
+        sp.add_argument("--source-root", help="Offline root containing Users\\ (e.g. a mounted image)")
+        sp.add_argument("--local-appdata", help="Override %%LOCALAPPDATA%% (live system)")
+        sp.add_argument("--live-mode", choices=["refuse", "shadow", "best-effort"], default="refuse",
+                        help="If a browser is running: refuse (default), copy from a Volume Shadow Copy "
+                             "(admin), or copy what is readable and flag the rest")
+        sp.add_argument("--skip-cache", action="store_true", help="Do not copy Cache / Code Cache / GPUCache")
+
+    sp = sub.add_parser("init", help="Create a case folder")
+    sp.add_argument("--case-id", required=True)
+    sp.add_argument("--examiner", required=True)
+    sp.add_argument("--case-dir", required=True)
+    sp.add_argument("--notes")
+    sp.set_defaults(func=cmd_init)
+
+    sp = sub.add_parser("acquire", help="Copy and hash Chrome/Edge profiles")
+    case_args(sp); acquire_args(sp); sp.set_defaults(func=cmd_acquire)
+
+    sp = sub.add_parser("verify", help="Re-hash evidence and check the custody chain")
+    case_args(sp); sp.set_defaults(func=cmd_verify)
+
+    sp = sub.add_parser("parse", help="Run Hindsight on each profile")
+    case_args(sp); sp.add_argument("--timeout", type=int, default=3600); sp.set_defaults(func=cmd_parse)
+
+    sp = sub.add_parser("compare", help="Build the comparison table and timeline")
+    case_args(sp); sp.set_defaults(func=cmd_compare)
+
+    sp = sub.add_parser("memory", help="Volatility 3: browser URLs in a memory image")
+    case_args(sp)
+    sp.add_argument("--image", dest="memory_image", required=True)
+    sp.add_argument("--keep-dumps", action="store_true", help="Keep per-process dumps (large)")
+    sp.add_argument("--max-pids", type=int)
+    sp.set_defaults(func=cmd_memory)
+
+    sp = sub.add_parser("disk", help="Sleuth Kit: deleted files and slack space in a disk image")
+    case_args(sp)
+    sp.add_argument("--image", dest="disk_image", required=True)
+    sp.add_argument("--offset", type=int, help="Partition start sector (default: from mmls)")
+    sp.add_argument("--no-slack", action="store_true", help="Skip the slack-space scan")
+    sp.add_argument("--recover-realloc", action="store_true", help="Also icat reallocated MFT entries")
+    sp.set_defaults(func=cmd_disk)
+
+    sp = sub.add_parser("report", help="Generate the HTML report")
+    case_args(sp)
+    sp.add_argument("--timeline-limit", type=int, default=3000, help="Max timeline rows in HTML (0 = all)")
+    sp.set_defaults(func=cmd_report)
+
+    sp = sub.add_parser("run-all", help="init (if needed), acquire, parse, compare, [memory], [disk], verify, report")
+    sp.add_argument("--case-id", required=True)
+    sp.add_argument("--examiner", required=True)
+    sp.add_argument("--case-dir", required=True)
+    sp.add_argument("--notes")
+    acquire_args(sp)
+    sp.add_argument("--memory-image"); sp.add_argument("--disk-image")
+    sp.add_argument("--offset", type=int); sp.add_argument("--no-slack", action="store_true")
+    sp.add_argument("--recover-realloc", action="store_true")
+    sp.add_argument("--keep-dumps", action="store_true"); sp.add_argument("--max-pids", type=int)
+    sp.add_argument("--timeout", type=int, default=3600)
+    sp.add_argument("--timeline-limit", type=int, default=3000)
+    sp.set_defaults(func=cmd_run_all)
+
+    sp = sub.add_parser("deps", help="Show optional tools and versions")
+    sp.set_defaults(func=cmd_deps)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except CaseError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

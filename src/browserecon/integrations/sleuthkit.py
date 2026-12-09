@@ -1,0 +1,169 @@
+"""The Sleuth Kit: deleted browser files and slack space in a disk image.
+
+  mmls                     -> NTFS partition offsets (or use --offset)
+  fls -r -d -p -o OFF      -> deleted entries; filtered to Chrome/Edge User Data paths
+  icat -o OFF INODE        -> recover each deleted browser file (hashed + logged)
+  blkls -s -o OFF          -> slack space, streamed (never stored whole) and scanned for
+                              URLs and SQLite headers. Best-effort: fragments only.
+The image is only ever read. E01 needs a TSK build with libewf.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass, asdict
+from pathlib import Path
+
+from ..case import Case
+from ..hashing import sha256_file
+from .urlscan import scan_stream, top_domains
+
+BROWSER_PATTERNS = {
+    "chrome": re.compile(r"google/chrome/user data/", re.I),
+    "edge": re.compile(r"microsoft/edge/user data/", re.I),
+}
+# "r/r * 1234-128-1(realloc):\tpath"  or  "r/r * 1234-128-1:\tpath"
+FLS_LINE = re.compile(r"^(?P<type>\S+)\s+\*\s+(?P<inode>[\d-]+)(?P<realloc>\(realloc\))?:\s+(?P<path>.+)$")
+MMLS_LINE = re.compile(r"^\s*\d+:\s+\S+\s+(?P<start>\d+)\s+(?P<end>\d+)\s+(?P<len>\d+)\s+(?P<desc>.+)$")
+
+
+@dataclass
+class DeletedEntry:
+    browser: str
+    inode: str
+    path: str
+    realloc: bool
+    file_type: str
+    recovered_path: str | None = None
+    sha256: str | None = None
+    size: int | None = None
+    note: str | None = None
+
+
+def parse_mmls(text: str) -> list[dict]:
+    parts = []
+    for line in text.splitlines():
+        m = MMLS_LINE.match(line)
+        if m:
+            parts.append({"start": int(m["start"]), "length": int(m["len"]), "desc": m["desc"].strip()})
+    return parts
+
+
+def ntfs_offsets(parts: list[dict]) -> list[int]:
+    keys = ("ntfs", "basic data", "0x07")
+    return [p["start"] for p in parts if any(k in p["desc"].lower() for k in keys)]
+
+
+def parse_fls(text: str) -> list[DeletedEntry]:
+    out = []
+    for line in text.splitlines():
+        m = FLS_LINE.match(line.strip())
+        if not m:
+            continue
+        path = m["path"].replace("\\", "/")
+        for b, rx in BROWSER_PATTERNS.items():
+            if rx.search(path):
+                out.append(DeletedEntry(b, m["inode"], path, bool(m["realloc"]), m["type"]))
+                break
+    return out
+
+
+def _tool(name: str) -> str | None:
+    return shutil.which(name)
+
+
+def run(case: Case, image: str | Path, offset: int | None = None, recover_realloc: bool = False,
+        slack: bool = True, timeout: int = 7200) -> dict:
+    log = case.custody
+    image = Path(image)
+    tools = {t: _tool(t) for t in ("mmls", "fls", "icat", "blkls")}
+    if not tools["fls"] or not tools["icat"]:
+        log.log("disk.skipped", details={"reason": "Sleuth Kit not on PATH"}, level="WARN")
+        return {"status": "not_run", "reason": "The Sleuth Kit (fls/icat) not found on PATH"}
+    if not image.exists():
+        raise FileNotFoundError(image)
+
+    out_dir = case.out("disk")
+    img_hash = sha256_file(image)
+    log.log("disk.image", target=str(image), details={"sha256": img_hash, "size": image.stat().st_size})
+
+    if offset is not None:
+        offsets = [offset]
+    elif tools["mmls"]:
+        r = subprocess.run([tools["mmls"], str(image)], capture_output=True, text=True, timeout=600)
+        (out_dir / "mmls.txt").write_text(r.stdout, encoding="utf-8")
+        parts = parse_mmls(r.stdout) if r.returncode == 0 else []
+        offsets = ntfs_offsets(parts) or ([0] if r.returncode != 0 else [p["start"] for p in parts])
+        log.log("disk.mmls", details={"partitions": parts, "offsets": offsets})
+    else:
+        offsets = [0]
+
+    deleted: list[DeletedEntry] = []
+    slack_summary: dict = {}
+    for off in offsets:
+        cmd = [tools["fls"], "-r", "-d", "-p", "-o", str(off), str(image)]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, errors="replace")
+        (out_dir / f"fls_deleted_o{off}.txt").write_text(r.stdout, encoding="utf-8")
+        log.log("disk.fls", details={"cmd": cmd, "returncode": r.returncode})
+        if r.returncode != 0:
+            continue
+        entries = parse_fls(r.stdout)
+        rec_dir = out_dir / "recovered" / f"o{off}"
+        for e in entries:
+            if e.file_type.startswith("d"):
+                continue
+            if e.realloc and not recover_realloc:
+                e.note = "MFT entry reallocated: content belongs to another file; not recovered"
+                deleted.append(e)
+                continue
+            dst = rec_dir / e.browser / e.path.lstrip("/")
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            with open(dst, "wb") as fh:
+                rr = subprocess.run([tools["icat"], "-o", str(off), str(image), e.inode],
+                                    stdout=fh, stderr=subprocess.PIPE, timeout=timeout)
+            if rr.returncode == 0 and dst.stat().st_size > 0:
+                e.recovered_path, e.size, e.sha256 = str(dst), dst.stat().st_size, sha256_file(dst)
+                log.log("disk.recover", target=e.path, details={"inode": e.inode, "sha256": e.sha256,
+                                                               "size": e.size, "out": str(dst)})
+            else:
+                e.note = "icat returned no data (clusters overwritten or unallocated)"
+                dst.unlink(missing_ok=True)
+            deleted.append(e)
+
+        if slack and tools["blkls"]:
+            cmd = [tools["blkls"], "-s", "-o", str(off), str(image)]
+            log.log("disk.slack.start", details={"cmd": cmd})
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            urls, sqlite_hits = scan_stream(proc.stdout)  # type: ignore[arg-type]
+            proc.wait(timeout=timeout)
+            slack_summary[str(off)] = {"unique_urls": len(urls), "sqlite_headers": sqlite_hits,
+                                       "top_domains": top_domains(urls, 20)}
+            spath = out_dir / f"slack_urls_o{off}.csv"
+            with open(spath, "w", newline="", encoding="utf-8") as fh:
+                w = csv.writer(fh)
+                w.writerow(["url", "hits"])
+                w.writerows(sorted(urls.items(), key=lambda x: -x[1]))
+            log.log("disk.slack.done", details={"offset": off, **slack_summary[str(off)],
+                                                "csv_sha256": sha256_file(spath)})
+
+    dpath = out_dir / "deleted_browser_files.csv"
+    with open(dpath, "w", newline="", encoding="utf-8") as fh:
+        fields = list(DeletedEntry.__dataclass_fields__)
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        w.writerows(asdict(e) for e in deleted)
+    summary = {
+        "status": "ran", "image": str(image), "image_sha256": img_hash, "offsets": offsets,
+        "deleted": [asdict(e) for e in deleted],
+        "deleted_counts": {b: sum(1 for e in deleted if e.browser == b) for b in BROWSER_PATTERNS},
+        "recovered_counts": {b: sum(1 for e in deleted if e.browser == b and e.recovered_path)
+                             for b in BROWSER_PATTERNS},
+        "slack": slack_summary,
+    }
+    (out_dir / "disk_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    log.log("disk.done", details={"deleted_counts": summary["deleted_counts"],
+                                  "recovered_counts": summary["recovered_counts"]})
+    return summary

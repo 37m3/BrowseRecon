@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowseRecon report: case DEMO-1</title>
+<style>
+  :root { --chrome:#1a73e8; --edge:#0f9d7a; --bad:#c5221f; --warn:#b06000; --ok:#188038;
+          --ink:#1f2328; --muted:#59636e; --line:#d0d7de; --bg:#f6f8fa; }
+  * { box-sizing: border-box; }
+  body { font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 0; background: #fff; }
+  header { background: #24292f; color: #fff; padding: 24px 40px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; color: #c9d1d9; }
+  nav { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line);
+        padding: 8px 40px; z-index: 5; }
+  nav a { margin-right: 16px; color: var(--ink); text-decoration: none; font-weight: 600; }
+  main { padding: 8px 40px 60px; max-width: 1400px; }
+  h2 { border-bottom: 2px solid var(--line); padding-bottom: 4px; margin-top: 36px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--bg); position: sticky; top: 41px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; word-break: break-all; }
+  .kv { display: grid; grid-template-columns: 220px 1fr; gap: 2px 16px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .s-OK, .s-VIA_VSS, .ok { background: #dafbe1; color: var(--ok); }
+  .s-SOURCE_CHANGED { background: #fff1c2; color: var(--warn); }
+  .s-COPY_MISMATCH, .s-LOCKED_SKIPPED, .bad { background: #ffebe9; color: var(--bad); }
+  .na { background: #eaeef2; color: var(--muted); }
+  .chrome { color: var(--chrome); font-weight: 600; } .edge { color: var(--edge); font-weight: 600; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 150px; }
+  .card b { display: block; font-size: 22px; }
+  details { margin: 8px 0; } summary { cursor: pointer; font-weight: 600; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--line);
+          overflow-x: auto; padding-top: 4px; }
+  .bar { display: flex; flex-direction: column-reverse; min-width: 6px; max-width: 36px; flex: 1 0 6px; }
+  .nowrap { white-space: nowrap; }
+  .bar span:first-child { background: var(--chrome); } .bar span:last-child { background: var(--edge); }
+  .filters { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .filters input, .filters select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
+  .note { color: var(--muted); font-size: 12px; }
+  @media print { nav { display: none; } th { position: static; } details { display: block; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BrowseRecon: Chrome vs Edge comparative analysis of browser evidence</h1>
+  <p>Case <b>DEMO-1</b> · Examiner Demo Examiner · Report generated 2026-12-09T21:33:52.519Z (UTC) · BrowseRecon 0.1.0</p>
+</header>
+<nav>
+  <a href="#case">Case</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
+  <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#hindsight">Hindsight</a>
+  <a href="#memory">Memory</a><a href="#disk">Disk</a><a href="#custody">Chain of custody</a>
+</nav>
+<main>
+
+<h2 id="case">1. Case summary</h2>
+<div class="kv">
+  <div>Case ID</div><div>DEMO-1</div>
+  <div>Examiner</div><div>Demo Examiner</div>
+  <div>Case opened (UTC)</div><div>2026-12-09T21:33:44.516Z</div>
+  <div>Notes</div><div>–</div>
+  <div>Acquisition host</div><div>vm (Linux-6.18.44-fc-v1422-x86_64-with-glibc2.39)</div>
+  <div>Python</div><div>3.13.18</div>
+  <div>Tool versions</div>
+  <div>jinja2 <code>3.1.6</code> · psutil <code>7.2.2</code> · hindsight <code>not installed</code> · volatility3 <code>not installed</code> · sleuthkit <code>The Sleuth Kit ver 4.12.1</code></div>
+  <div>Evidence integrity</div>
+  <div>
+    
+      <span class="pill ok">39 evidence files re-verified</span>
+      
+    
+    <span class="pill ok">custody log hash chain intact</span>
+    
+  </div>
+</div>
+
+<h2 id="acq">2. Acquisition</h2>
+<div class="cards">
+  <div class="card"><span class="pill s-OK">OK</span><b>39</b>files</div>
+</div>
+<table>
+  <tr><th>Browser</th><th>Profile</th><th>Display name</th><th>Source</th><th class="num">Files</th><th>Status</th></tr>
+  
+  <tr><td class="chrome">Chrome</td><td>Default</td><td>Person 1</td>
+      <td class="mono">/tmp/demo2/src/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="num">20</td>
+      <td><span class="pill s-OK">OK 20</span> </td></tr>
+  
+  <tr><td class="edge">Edge</td><td>Default</td><td>Profile 1</td>
+      <td class="mono">/tmp/demo2/src/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="num">19</td>
+      <td><span class="pill s-OK">OK 19</span> </td></tr>
+  
+</table>
+<p class="note">Each file was hashed (SHA-256) before copying, after copying (the copy) and again after copying (the source).
+SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY_MISMATCH means the copy does not match an unchanged source.</p>
+
+
+<h2 id="hashes">3. File hashes</h2>
+<details><summary>Show all 39 files</summary>
+<table>
+  <tr><th>Browser / profile</th><th>Relative path</th><th class="num">Size</th><th>Modified (UTC)</th><th>SHA-256</th><th>Status</th></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Web Data</td>
+      <td class="num">16384</td><td>2026-12-09T21:33:44.443Z</td><td class="mono">7e20d6688bd406e2895ee21d028dc7779a77d1bca46ada988a8bc40cb85c8b2d</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Preferences</td>
+      <td class="num">33</td><td>2026-12-09T21:33:44.436Z</td><td class="mono">41ec7526015d1381cfd8322b18b3089e3c257e0049da164b348714988cfa3592</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Bookmarks</td>
+      <td class="num">806</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">cb2cc04f36c9d8313fc7362e5882ded586eaa14c4133d6b3a325b3dbf36cd9d7</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">History</td>
+      <td class="num">20480</td><td>2026-12-09T21:33:44.440Z</td><td class="mono">a3025314994e2518935ad62037c438892b413ee0f07134287d4dfe53731cad68</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Top Sites</td>
+      <td class="num">8192</td><td>2026-12-09T21:33:44.446Z</td><td class="mono">359c44594bebf90c1c65a3138f4e10b0196a6cdc03b0177de6922412de1be1b1</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Login Data</td>
+      <td class="num">8192</td><td>2026-12-09T21:33:44.445Z</td><td class="mono">e0685497b7b60c7eeca492833d9b0229dc2652bdccb5db0e4526e49d347e86d5</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Extensions/aapocclcgogkmnckokdopfmhonfmgoek/0.10_0/manifest.json</td>
+      <td class="num">37</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">5e7d4f0e0e6914dc2431fd19d59f1565683bc354209440fd8864528f4aba5f5e</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Network/Cookies</td>
+      <td class="num">8192</td><td>2026-12-09T21:33:44.441Z</td><td class="mono">3cf8bab8a200e8aaaab874bcf3b1641edc0a9e9fc72e6b1df684c07f208a4d5a</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000001_0</td>
+      <td class="num">49</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">197d83aaac7e67597051022c1198079effbc30f8873406262bb79ca837adc34b</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000007_0</td>
+      <td class="num">49</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">2b8eb04a4f10376acbba3da232af27377ca13a827649ffbb9f1ee7dbf4ddedd9</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000003_0</td>
+      <td class="num">49</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">b1a4acea467072d322e10bf3f3f9774df030ab60369dd2c8773832a9c8c3706a</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000005_0</td>
+      <td class="num">49</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">a867d106d3705883acbfd1f4a940a8fe899e79105281cc6a91e0dcd20f308506</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000002_0</td>
+      <td class="num">49</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">db397c0f9f6e42535ad435a50f8efd345b039e7341a8d4588295c3be64390850</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000000_0</td>
+      <td class="num">49</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">51ce2e3a1fb0ea3cb177fec18bd674b1692507a92663789bc106087402ca3d1a</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000006_0</td>
+      <td class="num">49</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">6441c9159f974afe48d099b397b7123df657ab58b7816f974d6f92cdc095a3d1</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000004_0</td>
+      <td class="num">49</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">b57d883f148c1e1a718480e6ac6f22ba3d2fd1df7a0101a765629f9430d21373</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Cache/Cache_Data/index</td>
+      <td class="num">16</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Sessions/Tabs_13370000000000001</td>
+      <td class="num">12</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">4057e9eb80aae9535791f0782305b8d3ee7593c8e8cf66a7d37e05e10cf6e4cb</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">Sessions/Session_13370000000000001</td>
+      <td class="num">12</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">4057e9eb80aae9535791f0782305b8d3ee7593c8e8cf66a7d37e05e10cf6e4cb</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="chrome">chrome/demo_Default</td><td class="mono">_UserData/Local State</td>
+      <td class="num">62</td><td>2026-12-09T21:33:44.461Z</td><td class="mono">652496bbaea4c0fc8aa2a581090ed7f08c272382f042a7ebce58d15dfddd2815</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Web Data</td>
+      <td class="num">16384</td><td>2026-12-09T21:33:44.454Z</td><td class="mono">04667835f1b3518d62bb6a65f90944b31f7c39881e70c81bbc72ffc9aa0309e4</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Preferences</td>
+      <td class="num">33</td><td>2026-12-09T21:33:44.447Z</td><td class="mono">41ec7526015d1381cfd8322b18b3089e3c257e0049da164b348714988cfa3592</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Bookmarks</td>
+      <td class="num">454</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">55583a96f223230a14fa0c07e06c028f80525c40d5459fa88ef2fa819c17d601</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">History</td>
+      <td class="num">20480</td><td>2026-12-09T21:33:44.450Z</td><td class="mono">831bc0e1d57038eaa603ae12655f1b83e55bfd8875561b07ee516348b0a76318</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Top Sites</td>
+      <td class="num">8192</td><td>2026-12-09T21:33:44.457Z</td><td class="mono">856ef82eac68ee951804814941d18dd5260c97017f45db5239356fa2a0128088</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Login Data</td>
+      <td class="num">8192</td><td>2026-12-09T21:33:44.455Z</td><td class="mono">e0685497b7b60c7eeca492833d9b0229dc2652bdccb5db0e4526e49d347e86d5</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Extensions/jmjflgjpcpepeafmmgdpfkogkghcpiha/1.2.0_0/manifest.json</td>
+      <td class="num">58</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">123c8bd9187c32c430ca34f4b0f6d75029433376597e41c0c1b4e038d744be5e</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Extensions/odfafepnkmbhccpbejgmiehpchacaeak/1.60.0_0/manifest.json</td>
+      <td class="num">46</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">6e4c9a260bc3d80e3e0dc3bccd8fe0d5014badb3b776f7b0fb3679984adfb145</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Network/Cookies</td>
+      <td class="num">8192</td><td>2026-12-09T21:33:44.452Z</td><td class="mono">1e41b0f64e43fb62008f66daf378a086d560dd7f1db688e8b19207f1cc60116e</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000001_0</td>
+      <td class="num">47</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">c40a8ec58493cd9c77c18b76cad5f1730dc37b340a84c166343b66dd4d1eba9f</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000003_0</td>
+      <td class="num">47</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">ae5125e081b2da25c0bb94db585e6cdeab9d8382cfdd217079ff926e9f4a6060</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000002_0</td>
+      <td class="num">47</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">53542b958806191747a0d639fa584d306eaba0b65ff92f4a83b044e5a1172aed</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000000_0</td>
+      <td class="num">47</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">c32f8a3e1139927e077984277da497a13004deb8f87f601c4b26fa8a97ed2590</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Cache/Cache_Data/0000000000000004_0</td>
+      <td class="num">47</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">8b1c21c394b2f58f110832ebfb244ed05d6ffaa5b2ea954cd73d0fd83e7e31e7</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Cache/Cache_Data/index</td>
+      <td class="num">16</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Sessions/Tabs_13370000000000001</td>
+      <td class="num">12</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">4057e9eb80aae9535791f0782305b8d3ee7593c8e8cf66a7d37e05e10cf6e4cb</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Sessions/Session_13370000000000001</td>
+      <td class="num">12</td><td>2026-12-09T21:33:44.458Z</td><td class="mono">4057e9eb80aae9535791f0782305b8d3ee7593c8e8cf66a7d37e05e10cf6e4cb</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">Collections/collectionsSQLite</td>
+      <td class="num">12288</td><td>2026-12-09T21:33:44.460Z</td><td class="mono">28c63f0057297552f6b3eee50a8ae9d580adc1712f1ac620518ebe7c283568b2</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+  <tr><td class="edge">edge/demo_Default</td><td class="mono">_UserData/Local State</td>
+      <td class="num">63</td><td>2026-12-09T21:33:44.461Z</td><td class="mono">334da9333cae0e98bd6931b7e3409eed8424dc9c2d776599231e3dac546ea1da</td>
+      <td><span class="pill s-OK">OK</span></td></tr>
+  
+</table>
+</details>
+
+<h2 id="compare">4. Artifact locations and record counts</h2>
+
+<p class="note">Profiles: <span class="chrome">Chrome</span> demo_Default ·
+  <span class="edge">Edge</span> demo_Default. Counts are summed across profiles and
+  come from read-only queries on the working copies.<br>
+  Locations are relative to the profile folder: <span class="chrome">Chrome</span> <code>%LOCALAPPDATA%\Google\Chrome\User Data\&lt;Profile&gt;\</code> ·
+  <span class="edge">Edge</span> <code>%LOCALAPPDATA%\Microsoft\Edge\User Data\&lt;Profile&gt;\</code>. Differences are highlighted.</p>
+<table>
+  <tr><th>Artifact</th><th>Chrome location</th><th>Edge location</th><th class="num">Chrome</th><th class="num">Edge</th>
+      <th>Counted as</th><th>Notes</th></tr>
+  
+  <tr><td><b>History (URLs)</b><br><span class="note">sqlite</span></td>
+      
+      
+      <td class="mono">History</td>
+      <td class="mono">History</td>
+      <td class="num chrome">8</td><td class="num edge">5</td>
+      <td>rows in urls
+        
+      </td><td>Typed counts and titles also stored in urls.</td></tr>
+  
+  <tr><td><b>Visits / visit counts</b><br><span class="note">sqlite</span></td>
+      
+      
+      <td class="mono">History</td>
+      <td class="mono">History</td>
+      <td class="num chrome">17</td><td class="num edge">11</td>
+      <td>rows in visits; SUM(urls.visit_count)
+        
+          <br><span class="note chrome">chrome/demo_Default: sum_visit_count=17 sum_typed_count=4 </span>
+        
+          <br><span class="note edge">edge/demo_Default: sum_visit_count=11 sum_typed_count=3 </span>
+        
+      </td><td>visits.transition records how each page was reached.</td></tr>
+  
+  <tr><td><b>Downloads</b><br><span class="note">sqlite</span></td>
+      
+      
+      <td class="mono">History</td>
+      <td class="mono">History</td>
+      <td class="num chrome">3</td><td class="num edge">1</td>
+      <td>rows in downloads
+        
+          <br><span class="note chrome">chrome/demo_Default: url_chain_rows=3 </span>
+        
+          <br><span class="note edge">edge/demo_Default: url_chain_rows=1 </span>
+        
+      </td><td>target_path, referrer, danger_type, start/end time.</td></tr>
+  
+  <tr><td><b>Cookies</b><br><span class="note">sqlite</span></td>
+      
+      
+      <td class="mono">Network\Cookies</td>
+      <td class="mono">Network\Cookies</td>
+      <td class="num chrome">12</td><td class="num edge">7</td>
+      <td>rows in cookies
+        
+          <br><span class="note chrome">chrome/demo_Default: distinct_hosts=5 </span>
+        
+          <br><span class="note edge">edge/demo_Default: distinct_hosts=5 </span>
+        
+      </td><td>Moved to Network\Cookies in Chromium 96+. Values are DPAPI/AES-GCM encrypted.</td></tr>
+  
+  <tr><td><b>Cache</b><br><span class="note">dir</span></td>
+      
+      
+      <td class="mono">Cache\Cache_Data</td>
+      <td class="mono">Cache\Cache_Data</td>
+      <td class="num chrome">8</td><td class="num edge">5</td>
+      <td>cache entry files (excludes index files)
+        
+      </td><td>Simple-cache (&lt;hash&gt;_0) or block-file (data_N, f_XXXXXX) format.</td></tr>
+  
+  <tr><td><b>Autofill</b><br><span class="note">sqlite</span></td>
+      
+      
+      <td class="mono">Web Data</td>
+      <td class="mono">Web Data</td>
+      <td class="num chrome">4</td><td class="num edge">2</td>
+      <td>rows in autofill (form name/value pairs)
+        
+          <br><span class="note chrome">chrome/demo_Default: addresses=1 </span>
+        
+          <br><span class="note edge">edge/demo_Default: addresses=1 </span>
+        
+      </td><td>Address table name varies by version (autofill_profiles / addresses).</td></tr>
+  
+  <tr><td><b>Bookmarks</b><br><span class="note">json</span></td>
+      
+      
+      <td class="mono">Bookmarks</td>
+      <td class="mono">Bookmarks</td>
+      <td class="num chrome">5</td><td class="num edge">2</td>
+      <td>url nodes in Bookmarks JSON
+        
+          <br><span class="note chrome">chrome/demo_Default: folders=3 </span>
+        
+          <br><span class="note edge">edge/demo_Default: folders=3 </span>
+        
+      </td><td>date_added is a WebKit timestamp.</td></tr>
+  
+  <tr><td><b>Sessions / tabs</b><br><span class="note">dir</span></td>
+      
+      
+      <td class="mono">Sessions</td>
+      <td class="mono">Sessions</td>
+      <td class="num chrome">2</td><td class="num edge">2</td>
+      <td>Session_* and Tabs_* files (SNSS format)
+        
+      </td><td>Older builds used Current Session / Last Session in the profile root.</td></tr>
+  
+  <tr><td><b>Extensions</b><br><span class="note">dir</span></td>
+      
+      
+      <td class="mono">Extensions</td>
+      <td class="mono">Extensions</td>
+      <td class="num chrome">1</td><td class="num edge">2</td>
+      <td>extension ID folders
+        
+      </td><td>Names/versions from each manifest.json. Edge store IDs differ from Chrome Web Store.</td></tr>
+  
+  <tr><td><b>Saved logins (count only)</b><br><span class="note">sqlite</span></td>
+      
+      
+      <td class="mono">Login Data</td>
+      <td class="mono">Login Data</td>
+      <td class="num chrome">1</td><td class="num edge">1</td>
+      <td>rows in logins
+        
+      </td><td>Passwords are encrypted and are NOT decrypted by this tool.</td></tr>
+  
+  <tr><td><b>Top sites</b><br><span class="note">sqlite</span></td>
+      
+      
+      <td class="mono">Top Sites</td>
+      <td class="mono">Top Sites</td>
+      <td class="num chrome">4</td><td class="num edge">4</td>
+      <td>rows in top_sites
+        
+      </td><td></td></tr>
+  
+  <tr><td><b>Collections (Edge only)</b><br><span class="note">sqlite</span></td>
+      
+      
+      <td class="mono" style="background:#fff8c5">n/a</td>
+      <td class="mono" style="background:#fff8c5">Collections\collectionsSQLite</td>
+      <td class="num chrome">–</td><td class="num edge">2</td>
+      <td>rows in items
+        
+          <br><span class="note edge">edge/demo_Default: collections=1 </span>
+        
+      </td><td>Edge-specific feature; no Chrome equivalent.</td></tr>
+  
+</table>
+
+<details><summary class="chrome">Chrome / demo_Default: 1 extensions</summary>
+<table><tr><th>ID</th><th>Name</th><th>Version</th></tr>
+<tr><td class="mono">aapocclcgogkmnckokdopfmhonfmgoek</td><td>Slides</td><td>0.10</td></tr>
+</table></details>
+
+<details><summary class="edge">Edge / demo_Default: 2 extensions</summary>
+<table><tr><th>ID</th><th>Name</th><th>Version</th></tr>
+<tr><td class="mono">jmjflgjpcpepeafmmgdpfkogkghcpiha</td><td>Edge relevant text changes</td><td>1.2.0</td></tr><tr><td class="mono">odfafepnkmbhccpbejgmiehpchacaeak</td><td>uBlock Origin</td><td>1.60.0</td></tr>
+</table></details>
+
+
+
+<h2 id="timeline">5. Timeline</h2>
+
+<p class="note">64 events (UTC).
+  Daily activity: <span class="chrome">■ Chrome</span> <span class="edge">■ Edge</span></p>
+<div class="bars" title="Events per day">
+  <div class="bar" title="2026-11-20: Chrome 41, Edge 23">
+    <span style="height:70.5px"></span><span style="height:39.5px"></span></div>
+</div>
+<div class="filters">
+  <select id="fBrowser"><option value="">All browsers</option><option>chrome</option><option>edge</option></select>
+  <select id="fEvent"><option value="">All events</option><option>autofill</option><option>bookmark_added</option><option>cookie_created</option><option>download</option><option>visit</option></select>
+  <input id="fText" placeholder="Search URL / title" size="40">
+  <span id="fCount" class="note"></span>
+</div>
+<table id="tl">
+  <tr><th>UTC</th><th>Browser</th><th>Profile</th><th>Event</th><th>URL / host</th><th>Title / name</th><th>Detail</th></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:00:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site0.example</td><td>cookie0</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="autofill"><td class="mono nowrap">2026-11-20T09:00:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>autofill</td><td class="mono"></td><td>field0</td><td class="note">count=1</td></tr>
+  
+  <tr data-b="edge" data-e="autofill"><td class="mono nowrap">2026-11-20T09:00:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>autofill</td><td class="mono"></td><td>field0</td><td class="note">count=1</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:01:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site1.example</td><td>cookie1</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="autofill"><td class="mono nowrap">2026-11-20T09:01:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>autofill</td><td class="mono"></td><td>field1</td><td class="note">count=1</td></tr>
+  
+  <tr data-b="edge" data-e="autofill"><td class="mono nowrap">2026-11-20T09:01:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>autofill</td><td class="mono"></td><td>field1</td><td class="note">count=1</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:02:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site2.example</td><td>cookie2</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="autofill"><td class="mono nowrap">2026-11-20T09:02:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>autofill</td><td class="mono"></td><td>field2</td><td class="note">count=1</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:03:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site3.example</td><td>cookie3</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="autofill"><td class="mono nowrap">2026-11-20T09:03:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>autofill</td><td class="mono"></td><td>field3</td><td class="note">count=1</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:04:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site4.example</td><td>cookie4</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:05:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site0.example</td><td>cookie5</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:06:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site1.example</td><td>cookie6</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:07:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site2.example</td><td>cookie7</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:08:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site3.example</td><td>cookie8</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:09:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site4.example</td><td>cookie9</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:10:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site1.example/page</td><td>Title 1</td><td class="note">transition=1 visit_count=2</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:10:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site0.example</td><td>cookie10</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:11:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site1.example/page</td><td>Title 1</td><td class="note">transition=0 visit_count=2</td></tr>
+  
+  <tr data-b="chrome" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:11:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site1.example</td><td>cookie11</td><td class="note">expires=2027-01-28T19:39:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:20:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site2.example/page</td><td>Title 2</td><td class="note">transition=1 visit_count=3</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:21:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site2.example/page</td><td>Title 2</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:22:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site2.example/page</td><td>Title 2</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:30:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site3.example/page</td><td>Title 3</td><td class="note">transition=1 visit_count=1</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:40:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site4.example/page</td><td>Title 4</td><td class="note">transition=1 visit_count=2</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:41:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site4.example/page</td><td>Title 4</td><td class="note">transition=0 visit_count=2</td></tr>
+  
+  <tr data-b="edge" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:45:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site0.example</td><td>cookie0</td><td class="note">expires=2027-01-28T20:24:00.000Z</td></tr>
+  
+  <tr data-b="edge" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:46:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site1.example</td><td>cookie1</td><td class="note">expires=2027-01-28T20:24:00.000Z</td></tr>
+  
+  <tr data-b="edge" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:47:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site2.example</td><td>cookie2</td><td class="note">expires=2027-01-28T20:24:00.000Z</td></tr>
+  
+  <tr data-b="edge" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:48:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site3.example</td><td>cookie3</td><td class="note">expires=2027-01-28T20:24:00.000Z</td></tr>
+  
+  <tr data-b="edge" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:49:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site4.example</td><td>cookie4</td><td class="note">expires=2027-01-28T20:24:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:50:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site5.example/page</td><td>Title 5</td><td class="note">transition=1 visit_count=3</td></tr>
+  
+  <tr data-b="edge" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:50:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site0.example</td><td>cookie5</td><td class="note">expires=2027-01-28T20:24:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:51:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site5.example/page</td><td>Title 5</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="edge" data-e="cookie_created"><td class="mono nowrap">2026-11-20T09:51:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>cookie_created</td><td class="mono">.site1.example</td><td>cookie6</td><td class="note">expires=2027-01-28T20:24:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T09:52:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site5.example/page</td><td>Title 5</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T09:55:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site1.example/page</td><td>Title 1</td><td class="note">transition=1 visit_count=2</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T09:56:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site1.example/page</td><td>Title 1</td><td class="note">transition=0 visit_count=2</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T10:00:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site6.example/page</td><td>Title 6</td><td class="note">transition=1 visit_count=1</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:05:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site2.example/page</td><td>Title 2</td><td class="note">transition=1 visit_count=3</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:06:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site2.example/page</td><td>Title 2</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:07:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site2.example/page</td><td>Title 2</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T10:10:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site7.example/page</td><td>Title 7</td><td class="note">transition=1 visit_count=2</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T10:11:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site7.example/page</td><td>Title 7</td><td class="note">transition=0 visit_count=2</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:15:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site3.example/page</td><td>Title 3</td><td class="note">transition=1 visit_count=1</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T10:20:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site8.example/page</td><td>Title 8</td><td class="note">transition=1 visit_count=3</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T10:21:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site8.example/page</td><td>Title 8</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="chrome" data-e="visit"><td class="mono nowrap">2026-11-20T10:22:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.chrome-site8.example/page</td><td>Title 8</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:25:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site4.example/page</td><td>Title 4</td><td class="note">transition=1 visit_count=2</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:26:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site4.example/page</td><td>Title 4</td><td class="note">transition=0 visit_count=2</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:35:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site5.example/page</td><td>Title 5</td><td class="note">transition=1 visit_count=3</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:36:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site5.example/page</td><td>Title 5</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="edge" data-e="visit"><td class="mono nowrap">2026-11-20T10:37:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>visit</td><td class="mono">https://www.edge-site5.example/page</td><td>Title 5</td><td class="note">transition=0 visit_count=3</td></tr>
+  
+  <tr data-b="chrome" data-e="download"><td class="mono nowrap">2026-11-20T14:01:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>download</td><td class="mono">https://www.chrome-site2.example/page</td><td></td><td class="note">target=C:\Users\demo\Downloads\file1.zip bytes=1000 end=2026-11-20T14:02:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="download"><td class="mono nowrap">2026-11-20T14:02:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>download</td><td class="mono">https://www.chrome-site3.example/page</td><td></td><td class="note">target=C:\Users\demo\Downloads\file2.zip bytes=2000 end=2026-11-20T14:03:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="download"><td class="mono nowrap">2026-11-20T14:03:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>download</td><td class="mono">https://www.chrome-site4.example/page</td><td></td><td class="note">target=C:\Users\demo\Downloads\file3.zip bytes=3000 end=2026-11-20T14:04:00.000Z</td></tr>
+  
+  <tr data-b="edge" data-e="download"><td class="mono nowrap">2026-11-20T14:46:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>download</td><td class="mono">https://www.edge-site2.example/page</td><td></td><td class="note">target=C:\Users\demo\Downloads\file1.zip bytes=1000 end=2026-11-20T14:47:00.000Z</td></tr>
+  
+  <tr data-b="chrome" data-e="bookmark_added"><td class="mono nowrap">2026-11-20T17:20:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>bookmark_added</td><td class="mono">https://www.chrome-site1.example/page</td><td>BM 0</td><td class="note">folder=bookmark_bar/Bookmarks bar</td></tr>
+  
+  <tr data-b="chrome" data-e="bookmark_added"><td class="mono nowrap">2026-11-20T17:21:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>bookmark_added</td><td class="mono">https://www.chrome-site2.example/page</td><td>BM 1</td><td class="note">folder=bookmark_bar/Bookmarks bar</td></tr>
+  
+  <tr data-b="chrome" data-e="bookmark_added"><td class="mono nowrap">2026-11-20T17:22:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>bookmark_added</td><td class="mono">https://www.chrome-site3.example/page</td><td>BM 2</td><td class="note">folder=bookmark_bar/Bookmarks bar</td></tr>
+  
+  <tr data-b="chrome" data-e="bookmark_added"><td class="mono nowrap">2026-11-20T17:23:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>bookmark_added</td><td class="mono">https://www.chrome-site4.example/page</td><td>BM 3</td><td class="note">folder=bookmark_bar/Bookmarks bar</td></tr>
+  
+  <tr data-b="chrome" data-e="bookmark_added"><td class="mono nowrap">2026-11-20T17:24:00.000Z</td><td class="chrome">chrome</td>
+      <td>demo_Default</td><td>bookmark_added</td><td class="mono">https://www.chrome-site5.example/page</td><td>BM 4</td><td class="note">folder=bookmark_bar/Bookmarks bar</td></tr>
+  
+  <tr data-b="edge" data-e="bookmark_added"><td class="mono nowrap">2026-11-20T18:05:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>bookmark_added</td><td class="mono">https://www.edge-site1.example/page</td><td>BM 0</td><td class="note">folder=bookmark_bar/Bookmarks bar</td></tr>
+  
+  <tr data-b="edge" data-e="bookmark_added"><td class="mono nowrap">2026-11-20T18:06:00.000Z</td><td class="edge">edge</td>
+      <td>demo_Default</td><td>bookmark_added</td><td class="mono">https://www.edge-site2.example/page</td><td>BM 1</td><td class="note">folder=bookmark_bar/Bookmarks bar</td></tr>
+  
+</table>
+
+
+<h2 id="hindsight">6. Hindsight</h2>
+
+<p>Hindsight 2026.11 was run on each working copy. Its full output (SQLite) is in <code>output/hindsight/</code>.</p>
+<table><tr><th>Profile</th><th>Status</th><th>Output SHA-256</th><th>Records by type</th></tr>
+
+<tr><td>chrome/demo_Default</td><td><span class="pill ok">ok</span></td>
+  <td class="mono">be4e0021edb6cd2473c5b51da380e2fbee827962c7f11f934eb0b8603db5d503</td>
+  <td>bookmark: 5</td></tr>
+
+<tr><td>edge/demo_Default</td><td><span class="pill ok">ok</span></td>
+  <td class="mono">4eae123dd15537cfe128e483b4cf08b79b61de808551278174e2b354704d3943</td>
+  <td>bookmark: 2</td></tr>
+</table>
+
+
+<h2 id="memory">7. Memory analysis (Volatility 3)</h2>
+<p><span class="pill na">Not run</span> Optional: browserecon memory --image &lt;file&gt;</p>
+
+<h2 id="disk">8. Disk image analysis (The Sleuth Kit)</h2>
+<p><span class="pill na">Not run</span> Optional: browserecon disk --image &lt;file&gt;</p>
+
+<h2 id="custody">9. Chain of custody</h2>
+<p><span class="pill ok">Hash chain verified</span>
+  18 entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>
+<details><summary>Show log</summary>
+<table><tr><th>#</th><th>UTC</th><th>Examiner</th><th>Level</th><th>Action</th><th>Target</th><th>Details</th></tr>
+<tr><td>1</td><td class="mono">2026-12-09T21:33:44.516Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>case.init</td><td class="mono">/tmp/demo2/cases/DEMO-1</td><td class="mono">{"notes": ""}</td></tr><tr><td>2</td><td class="mono">2026-12-09T21:33:45.106Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>cli.invoke</td><td class="mono"></td><td class="mono">{"argv": ["/usr/local/bin/browserecon", "run-all", "--case-id", "DEMO-1", "--examiner", "Demo Examiner", "--case-dir", "/tmp/demo2/cases", "--source-root", "/tmp/demo2/src"]}</td></tr><tr><td>3</td><td class="mono">2026-12-09T21:33:45.110Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>discover</td><td class="mono"></td><td class="mono">{"browsers": ["chrome", "edge"], "profiles": ["chrome:/tmp/demo2/src/Users/demo/AppData/Local/Google/Chrome/User Data/Default", "edge:/tmp/demo2/src/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default"], "source_root": "/tmp/demo2/src"}</td></tr><tr><td>4</td><td class="mono">2026-12-09T21:33:45.110Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>acquire.profile.start</td><td class="mono">/tmp/demo2/src/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"browser": "chrome", "display_name": "Person 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>5</td><td class="mono">2026-12-09T21:33:45.113Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>acquire.profile.done</td><td class="mono">/tmp/demo2/src/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"files": 20, "status_counts": {"OK": 20}}</td></tr><tr><td>6</td><td class="mono">2026-12-09T21:33:45.113Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>acquire.profile.start</td><td class="mono">/tmp/demo2/src/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"browser": "edge", "display_name": "Profile 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>7</td><td class="mono">2026-12-09T21:33:45.116Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>acquire.profile.done</td><td class="mono">/tmp/demo2/src/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"files": 19, "status_counts": {"OK": 19}}</td></tr><tr><td>8</td><td class="mono">2026-12-09T21:33:45.117Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>manifest.write</td><td class="mono">/tmp/demo2/cases/DEMO-1/manifests/acquisition_manifest.csv</td><td class="mono">{"rows": 39, "sha256": "7a017e4cef0b2029be7db684a7fc4d83061db449a5c39c2ddd4b042d7014967f"}</td></tr><tr><td>9</td><td class="mono">2026-12-09T21:33:45.120Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>working_copy.create</td><td class="mono">/tmp/demo2/cases/DEMO-1/working</td><td class="mono">{"files": 39}</td></tr><tr><td>10</td><td class="mono">2026-12-09T21:33:45.124Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>hindsight.start</td><td class="mono">/tmp/demo2/cases/DEMO-1/working/chrome/demo_Default</td><td class="mono">{"cmd": ["/tmp/hs/bin/hindsight", "-i", "/tmp/demo2/cases/DEMO-1/working/chrome/demo_Default", "-o", "/tmp/demo2/cases/DEMO-1/output/hindsight/chrome_demo_Default/hindsight", "-f", "sqlite", "-b", "Chrome", "-t", "UTC", "-l", "/tmp/demo2/cases/DEMO-1/output/hindsight/chrome_demo_Default/hindsight.log", "--temp_dir", "/tmp/demo2/cases/DEMO-1/output/hindsight/chrome_demo_Default/temp"], "version": "2026.11"}</td></tr><tr><td>11</td><td class="mono">2026-12-09T21:33:45.531Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>hindsight.done</td><td class="mono">/tmp/demo2/cases/DEMO-1/working/chrome/demo_Default</td><td class="mono">{"output": "/tmp/demo2/cases/DEMO-1/output/hindsight/chrome_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "be4e0021edb6cd2473c5b51da380e2fbee827962c7f11f934eb0b8603db5d503", "status": "ok", "summary": {"bookmark": 5}}</td></tr><tr><td>12</td><td class="mono">2026-12-09T21:33:45.531Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>hindsight.start</td><td class="mono">/tmp/demo2/cases/DEMO-1/working/edge/demo_Default</td><td class="mono">{"cmd": ["/tmp/hs/bin/hindsight", "-i", "/tmp/demo2/cases/DEMO-1/working/edge/demo_Default", "-o", "/tmp/demo2/cases/DEMO-1/output/hindsight/edge_demo_Default/hindsight", "-f", "sqlite", "-b", "Edge", "-t", "UTC", "-l", "/tmp/demo2/cases/DEMO-1/output/hindsight/edge_demo_Default/hindsight.log", "--temp_dir", "/tmp/demo2/cases/DEMO-1/output/hindsight/edge_demo_Default/temp"], "version": "2026.11"}</td></tr><tr><td>13</td><td class="mono">2026-12-09T21:33:45.806Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>hindsight.done</td><td class="mono">/tmp/demo2/cases/DEMO-1/working/edge/demo_Default</td><td class="mono">{"output": "/tmp/demo2/cases/DEMO-1/output/hindsight/edge_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "4eae123dd15537cfe128e483b4cf08b79b61de808551278174e2b354704d3943", "status": "ok", "summary": {"bookmark": 2}}</td></tr><tr><td>14</td><td class="mono">2026-12-09T21:33:45.813Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>compare</td><td class="mono">/tmp/demo2/cases/DEMO-1/output/analysis/comparison.json</td><td class="mono">{"csv_sha256": "7d6e366c656599031dc1c06890ee09d39835a67bca416a9044638138f79aeb41", "json_sha256": "b88933542fd1501479d769ab5410d83f20637a4a31678e06a884017a7379c007", "profiles": {"chrome": ["demo_Default"], "edge": ["demo_Default"]}}</td></tr><tr><td>15</td><td class="mono">2026-12-09T21:33:45.815Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>timeline.build</td><td class="mono">/tmp/demo2/cases/DEMO-1/output/analysis/timeline.csv</td><td class="mono">{"events": 64, "sha256": "fa99392a5cc546f80d335cc47da5147d38b1a61fb6dea87a6a2724a4ca36e770"}</td></tr><tr><td>16</td><td class="mono">2026-12-09T21:33:45.816Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>verify</td><td class="mono"></td><td class="mono">{"custody_chain_ok": true, "mismatched": 0, "missing": 0, "verified": 39}</td></tr><tr><td>17</td><td class="mono">2026-12-09T21:33:45.872Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>report.generate</td><td class="mono">/tmp/demo2/cases/DEMO-1/report/report.html</td><td class="mono">{"sha256": "45d8937d5e4c5a6226802cfd47956f8238ba1ef9186224b55fa17e27b8a880a1"}</td></tr><tr><td>18</td><td class="mono">2026-12-09T21:33:52.490Z</td><td>Demo Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>cli.invoke</td><td class="mono"></td><td class="mono">{"argv": ["/usr/local/bin/browserecon", "report", "--case", "/tmp/demo2/cases/DEMO-1"]}</td></tr>
+</table></details>
+<p class="note">This report's own SHA-256 is recorded as the final custody entry (action <code>report.generate</code>).</p>
+</main>
+<script>
+(function () {
+  var b = document.getElementById("fBrowser"), e = document.getElementById("fEvent"),
+      t = document.getElementById("fText"), c = document.getElementById("fCount");
+  if (!b) return;
+  var rows = Array.prototype.slice.call(document.querySelectorAll("#tl tr[data-b]"));
+  function apply() {
+    var q = t.value.toLowerCase(), n = 0;
+    rows.forEach(function (r) {
+      var show = (!b.value || r.dataset.b === b.value) && (!e.value || r.dataset.e === e.value) &&
+                 (!q || r.textContent.toLowerCase().indexOf(q) !== -1);
+      r.style.display = show ? "" : "none"; if (show) n++;
+    });
+    c.textContent = n + " shown";
+  }
+  [b, e].forEach(function (x) { x.addEventListener("change", apply); });
+  t.addEventListener("input", apply); apply();
+})();
+</script>
+</body>
+</html>

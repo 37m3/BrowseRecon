@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowseRecon report: case {{ case.case_id }}</title>
+<style>
+  :root { --chrome:#1a73e8; --edge:#0f9d7a; --bad:#c5221f; --warn:#b06000; --ok:#188038;
+          --ink:#1f2328; --muted:#59636e; --line:#d0d7de; --bg:#f6f8fa; }
+  * { box-sizing: border-box; }
+  body { font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 0; background: #fff; }
+  header { background: #24292f; color: #fff; padding: 24px 40px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; color: #c9d1d9; }
+  nav { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line);
+        padding: 8px 40px; z-index: 5; }
+  nav a { margin-right: 16px; color: var(--ink); text-decoration: none; font-weight: 600; }
+  main { padding: 8px 40px 60px; max-width: 1400px; }
+  h2 { border-bottom: 2px solid var(--line); padding-bottom: 4px; margin-top: 36px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--bg); position: sticky; top: 41px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; word-break: break-all; }
+  .kv { display: grid; grid-template-columns: 220px 1fr; gap: 2px 16px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .s-OK, .s-VIA_VSS, .ok { background: #dafbe1; color: var(--ok); }
+  .s-SOURCE_CHANGED { background: #fff1c2; color: var(--warn); }
+  .s-COPY_MISMATCH, .s-LOCKED_SKIPPED, .bad { background: #ffebe9; color: var(--bad); }
+  .na { background: #eaeef2; color: var(--muted); }
+  .chrome { color: var(--chrome); font-weight: 600; } .edge { color: var(--edge); font-weight: 600; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 150px; }
+  .card b { display: block; font-size: 22px; }
+  details { margin: 8px 0; } summary { cursor: pointer; font-weight: 600; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--line);
+          overflow-x: auto; padding-top: 4px; }
+  .bar { display: flex; flex-direction: column-reverse; min-width: 6px; max-width: 36px; flex: 1 0 6px; }
+  .nowrap { white-space: nowrap; }
+  .bar span:first-child { background: var(--chrome); } .bar span:last-child { background: var(--edge); }
+  .filters { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .filters input, .filters select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
+  .note { color: var(--muted); font-size: 12px; }
+  @media print { nav { display: none; } th { position: static; } details { display: block; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BrowseRecon: Chrome vs Edge comparative analysis of browser evidence</h1>
+  <p>Case <b>{{ case.case_id }}</b> · Examiner {{ case.examiner }} · Report generated {{ generated_utc }} (UTC) · BrowseRecon {{ tool_version }}</p>
+</header>
+<nav>
+  <a href="#case">Case</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
+  <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#hindsight">Hindsight</a>
+  <a href="#memory">Memory</a><a href="#disk">Disk</a><a href="#custody">Chain of custody</a>
+</nav>
+<main>
+
+<h2 id="case">1. Case summary</h2>
+<div class="kv">
+  <div>Case ID</div><div>{{ case.case_id }}</div>
+  <div>Examiner</div><div>{{ case.examiner }}</div>
+  <div>Case opened (UTC)</div><div>{{ case.created_utc }}</div>
+  <div>Notes</div><div>{{ case.notes or "–" }}</div>
+  <div>Acquisition host</div><div>{{ env.host or "–" }} ({{ env.os or "–" }})</div>
+  <div>Python</div><div>{{ env.python or "–" }}</div>
+  <div>Tool versions</div>
+  <div>{% for name, d in deps.items() %}{{ name }} <code>{{ d.version or ("installed" if d.available else "not installed") }}</code>{% if not loop.last %} · {% endif %}{% endfor %}</div>
+  <div>Evidence integrity</div>
+  <div>
+    {% if verify %}
+      {% if not verify.mismatched and not verify.missing %}<span class="pill ok">{{ verify.verified }} evidence files re-verified</span>
+      {% else %}<span class="pill bad">{{ verify.mismatched|length }} mismatched, {{ verify.missing|length }} missing</span>{% endif %}
+    {% else %}<span class="pill na">browserecon verify not run</span>{% endif %}
+    {% if chain_ok %}<span class="pill ok">custody log hash chain intact</span>
+    {% else %}<span class="pill bad">custody log chain broken</span>{% endif %}
+  </div>
+</div>
+
+<h2 id="acq">2. Acquisition</h2>
+<div class="cards">
+  {% for st, n in status_counts.items() %}<div class="card"><span class="pill s-{{ st }}">{{ st }}</span><b>{{ n|fmtnum }}</b>files</div>{% endfor %}
+</div>
+<table>
+  <tr><th>Browser</th><th>Profile</th><th>Display name</th><th>Source</th><th class="num">Files</th><th>Status</th></tr>
+  {% for p in acquisition.profiles %}
+  <tr><td class="{{ p.browser }}">{{ p.browser|capitalize }}</td><td>{{ p.profile }}</td><td>{{ p.display_name }}</td>
+      <td class="mono">{{ p.source }}</td><td class="num">{{ p.files|fmtnum }}</td>
+      <td>{% for st, n in p.status_counts.items() %}<span class="pill s-{{ st }}">{{ st }} {{ n }}</span> {% endfor %}</td></tr>
+  {% else %}<tr><td colspan="6">No profiles acquired.</td></tr>{% endfor %}
+</table>
+<p class="note">Each file was hashed (SHA-256) before copying, after copying (the copy) and again after copying (the source).
+SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY_MISMATCH means the copy does not match an unchanged source.</p>
+{% if flagged %}
+<h3>Flagged files ({{ flagged|length }})</h3>
+<table>
+  <tr><th>Status</th><th>Browser</th><th>File</th><th>SHA-256 pre</th><th>SHA-256 copy</th><th>SHA-256 post</th><th>Error</th></tr>
+  {% for r in flagged %}
+  <tr><td><span class="pill s-{{ r.status }}">{{ r.status }}</span></td><td>{{ r.browser }}/{{ r.profile }}</td>
+      <td class="mono">{{ r.relative_path }}</td><td class="mono">{{ r.sha256_pre }}</td><td class="mono">{{ r.sha256_copy }}</td>
+      <td class="mono">{{ r.sha256_post }}</td><td>{{ r.error }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2 id="hashes">3. File hashes</h2>
+<details><summary>Show all {{ manifest|length|fmtnum }} files</summary>
+<table>
+  <tr><th>Browser / profile</th><th>Relative path</th><th class="num">Size</th><th>Modified (UTC)</th><th>SHA-256</th><th>Status</th></tr>
+  {% for r in manifest %}
+  <tr><td class="{{ r.browser }}">{{ r.browser }}/{{ r.profile }}</td><td class="mono">{{ r.relative_path }}</td>
+      <td class="num">{{ r.size }}</td><td>{{ r.src_mtime_utc }}</td><td class="mono">{{ r.sha256_copy or r.sha256_pre }}</td>
+      <td><span class="pill s-{{ r.status }}">{{ r.status }}</span></td></tr>
+  {% endfor %}
+</table>
+</details>
+
+<h2 id="compare">4. Artifact locations and record counts</h2>
+{% if comparison %}
+<p class="note">Profiles: <span class="chrome">Chrome</span> {{ comparison.profiles.chrome|join(", ") or "none" }} ·
+  <span class="edge">Edge</span> {{ comparison.profiles.edge|join(", ") or "none" }}. Counts are summed across profiles and
+  come from read-only queries on the working copies.<br>
+  Locations are relative to the profile folder: <span class="chrome">Chrome</span> <code>%LOCALAPPDATA%\Google\Chrome\User Data\&lt;Profile&gt;\</code> ·
+  <span class="edge">Edge</span> <code>%LOCALAPPDATA%\Microsoft\Edge\User Data\&lt;Profile&gt;\</code>. Differences are highlighted.</p>
+<table>
+  <tr><th>Artifact</th><th>Chrome location</th><th>Edge location</th><th class="num">Chrome</th><th class="num">Edge</th>
+      <th>Counted as</th><th>Notes</th></tr>
+  {% for r in comparison.rows %}
+  <tr><td><b>{{ r.label }}</b><br><span class="note">{{ r.format }}</span></td>
+      {% set c_rel = r.chrome_path.split("<Profile>\\")[-1] %}{% set e_rel = r.edge_path.split("<Profile>\\")[-1] %}
+      {% set differs = c_rel != e_rel %}
+      <td class="mono"{% if differs %} style="background:#fff8c5"{% endif %}>{{ c_rel }}</td>
+      <td class="mono"{% if differs %} style="background:#fff8c5"{% endif %}>{{ e_rel }}</td>
+      <td class="num chrome">{{ r.chrome_count|fmtnum }}</td><td class="num edge">{{ r.edge_count|fmtnum }}</td>
+      <td>{{ r.count_method }}
+        {% for b in ["chrome", "edge"] %}{% for prof, d in (r[b ~ "_profiles"] or {}).items() %}{% if d.extra %}
+          <br><span class="note {{ b }}">{{ b }}/{{ prof }}: {% for k, v in d.extra.items() %}{{ k }}={{ v }} {% endfor %}</span>
+        {% endif %}{% if d.error %}<br><span class="pill bad">{{ b }}/{{ prof }}: {{ d.error }}</span>{% endif %}{% endfor %}{% endfor %}
+      </td><td>{{ r.notes }}</td></tr>
+  {% endfor %}
+</table>
+{% for b in ["chrome", "edge"] %}{% for prof, exts in comparison.extensions[b].items() %}
+<details><summary class="{{ b }}">{{ b|capitalize }} / {{ prof }}: {{ exts|length }} extensions</summary>
+<table><tr><th>ID</th><th>Name</th><th>Version</th></tr>
+{% for e in exts %}<tr><td class="mono">{{ e.id }}</td><td>{{ e.name or "–" }}</td><td>{{ e.version or "–" }}</td></tr>{% endfor %}
+</table></details>
+{% endfor %}{% endfor %}
+{% else %}<p><span class="pill na">Not run</span> Run <code>browserecon compare</code>.</p>{% endif %}
+
+<h2 id="timeline">5. Timeline</h2>
+{% if timeline %}
+<p class="note">{{ timeline_total|fmtnum }} events (UTC){% if timeline_total > timeline|length %}; first {{ timeline|length|fmtnum }} shown. The full timeline is in output/analysis/timeline.csv{% endif %}.
+  Daily activity: <span class="chrome">■ Chrome</span> <span class="edge">■ Edge</span></p>
+<div class="bars" title="Events per day">
+  {% for d, c, e in activity %}<div class="bar" title="{{ d }}: Chrome {{ c }}, Edge {{ e }}">
+    <span style="height:{{ (c / activity_max * 110)|round(1) }}px"></span><span style="height:{{ (e / activity_max * 110)|round(1) }}px"></span></div>{% endfor %}
+</div>
+<div class="filters">
+  <select id="fBrowser"><option value="">All browsers</option><option>chrome</option><option>edge</option></select>
+  <select id="fEvent"><option value="">All events</option>{% for t in timeline_event_types %}<option>{{ t }}</option>{% endfor %}</select>
+  <input id="fText" placeholder="Search URL / title" size="40">
+  <span id="fCount" class="note"></span>
+</div>
+<table id="tl">
+  <tr><th>UTC</th><th>Browser</th><th>Profile</th><th>Event</th><th>URL / host</th><th>Title / name</th><th>Detail</th></tr>
+  {% for e in timeline %}
+  <tr data-b="{{ e.browser }}" data-e="{{ e.event }}"><td class="mono nowrap">{{ e.utc }}</td><td class="{{ e.browser }}">{{ e.browser }}</td>
+      <td>{{ e.profile }}</td><td>{{ e.event }}</td><td class="mono">{{ e.url }}</td><td>{{ e.title }}</td><td class="note">{{ e.detail }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p><span class="pill na">No events</span></p>{% endif %}
+
+<h2 id="hindsight">6. Hindsight</h2>
+{% if hindsight and hindsight.status == "ran" %}
+<p>Hindsight {{ hindsight.version or "" }} was run on each working copy. Its full output (SQLite) is in <code>output/hindsight/</code>.</p>
+<table><tr><th>Profile</th><th>Status</th><th>Output SHA-256</th><th>Records by type</th></tr>
+{% for prof, r in hindsight.profiles.items() %}
+<tr><td>{{ prof }}</td><td><span class="pill {{ 'ok' if r.status == 'ok' else 'bad' }}">{{ r.status }}</span></td>
+  <td class="mono">{{ r.sha256 or "–" }}</td>
+  <td>{% for t, n in (r.summary or {}).items() %}{{ t }}: {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}{{ r.error or "" }}</td></tr>
+{% endfor %}</table>
+{% else %}<p><span class="pill na">Not run</span> {{ hindsight.reason if hindsight else "Run browserecon parse." }}</p>{% endif %}
+
+<h2 id="memory">7. Memory analysis (Volatility 3)</h2>
+{% if memory and memory.status == "ran" %}
+<div class="kv"><div>Image</div><div class="mono">{{ memory.image }}</div><div>SHA-256</div><div class="mono">{{ memory.image_sha256 }}</div>
+<div>Volatility 3</div><div>{{ memory.version or "–" }}</div></div>
+<table><tr><th>PID</th><th>Process</th><th>Created</th><th>Status</th><th class="num">Unique URLs</th></tr>
+{% for p in memory.processes %}<tr><td>{{ p.pid }}</td><td class="{{ p.browser }}">{{ p.name }}</td><td>{{ p.create_time }}</td><td>{{ p.status }}</td><td class="num">{{ p.urls|fmtnum }}</td></tr>{% endfor %}</table>
+<div class="cards">{% for b, s in memory.browsers.items() %}<div class="card"><span class="{{ b }}">{{ b|capitalize }}</span><b>{{ s.unique_urls|fmtnum }}</b>unique URLs in RAM
+  <div class="note">{% for d, n in s.top_domains[:10] %}{{ d }} ({{ n }})<br>{% endfor %}</div></div>{% endfor %}</div>
+<p class="note">Includes URLs from Incognito / InPrivate windows, which are never written to disk. Full list: output/memory/memory_urls.csv.</p>
+{% else %}<p><span class="pill na">Not run</span> {{ memory.reason if memory else "Optional: browserecon memory --image <file>" }}</p>{% endif %}
+
+<h2 id="disk">8. Disk image analysis (The Sleuth Kit)</h2>
+{% if disk and disk.status == "ran" %}
+<div class="kv"><div>Image</div><div class="mono">{{ disk.image }}</div><div>SHA-256</div><div class="mono">{{ disk.image_sha256 }}</div>
+<div>Partition offsets</div><div>{{ disk.offsets|join(", ") }}</div></div>
+<div class="cards">{% for b in ["chrome", "edge"] %}<div class="card"><span class="{{ b }}">{{ b|capitalize }}</span>
+  <b>{{ disk.deleted_counts[b] }}</b>deleted entries, {{ disk.recovered_counts[b] }} recovered</div>{% endfor %}</div>
+{% if disk.deleted %}<table><tr><th>Browser</th><th>Inode</th><th>Path</th><th class="num">Size</th><th>SHA-256 / note</th></tr>
+{% for e in disk.deleted %}<tr><td class="{{ e.browser }}">{{ e.browser }}</td><td class="mono">{{ e.inode }}</td><td class="mono">{{ e.path }}</td>
+  <td class="num">{{ e.size|fmtnum }}</td><td class="mono">{{ e.sha256 or e.note }}</td></tr>{% endfor %}</table>{% endif %}
+{% for off, s in disk.slack.items() %}<p>Slack space (offset {{ off }}): {{ s.unique_urls|fmtnum }} unique URL fragments, {{ s.sqlite_headers }} SQLite headers.
+  <span class="note">Top domains: {% for d, n in s.top_domains[:10] %}{{ d }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}</span></p>{% endfor %}
+{% else %}<p><span class="pill na">Not run</span> {{ disk.reason if disk else "Optional: browserecon disk --image <file>" }}</p>{% endif %}
+
+<h2 id="custody">9. Chain of custody</h2>
+<p>{% if chain_ok %}<span class="pill ok">Hash chain verified</span>{% else %}<span class="pill bad">Hash chain broken</span>
+  {% for p in chain_problems %}<br><span class="note">{{ p }}</span>{% endfor %}{% endif %}
+  {{ custody|length }} entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>
+<details><summary>Show log</summary>
+<table><tr><th>#</th><th>UTC</th><th>Examiner</th><th>Level</th><th>Action</th><th>Target</th><th>Details</th></tr>
+{% for e in custody %}<tr><td>{{ e.seq }}</td><td class="mono">{{ e.utc }}</td><td>{{ e.examiner }}</td>
+  <td><span class="pill {{ 'bad' if e.level in ['ERROR'] else ('s-SOURCE_CHANGED' if e.level == 'WARN' else 'na') }}">{{ e.level }}</span></td>
+  <td>{{ e.action }}</td><td class="mono">{{ e.target or "" }}</td><td class="mono">{{ e.details|tojson }}</td></tr>{% endfor %}
+</table></details>
+<p class="note">This report's own SHA-256 is recorded as the final custody entry (action <code>report.generate</code>).</p>
+</main>
+<script>
+(function () {
+  var b = document.getElementById("fBrowser"), e = document.getElementById("fEvent"),
+      t = document.getElementById("fText"), c = document.getElementById("fCount");
+  if (!b) return;
+  var rows = Array.prototype.slice.call(document.querySelectorAll("#tl tr[data-b]"));
+  function apply() {
+    var q = t.value.toLowerCase(), n = 0;
+    rows.forEach(function (r) {
+      var show = (!b.value || r.dataset.b === b.value) && (!e.value || r.dataset.e === e.value) &&
+                 (!q || r.textContent.toLowerCase().indexOf(q) !== -1);
+      r.style.display = show ? "" : "none"; if (show) n++;
+    });
+    c.textContent = n + " shown";
+  }
+  [b, e].forEach(function (x) { x.addEventListener("change", apply); });
+  t.addEventListener("input", apply); apply();
+})();
+</script>
+</body>
+</html>
