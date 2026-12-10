@@ -361,10 +361,10 @@ short, so a process found only by psscan is still examined. Processes that had a
 <div class="kv"><div>Source</div><div class="mono">{{ image_acq.source }}{% if image_acq.vss %} (via Volume Shadow Copy {{ image_acq.read_from }}){% endif %}</div>
 <div>Format</div><div>{{ image_acq.format }}{% if image_acq.format == "e01" %} (ewfacquire){% endif %}</div>
 <div>Image</div><div class="mono">{{ image_acq.path or (image_acq.files|join(", ")) }}</div>
-{% if image_acq.format == "raw" %}<div>Size</div><div>{{ "{:,}".format(image_acq.bytes) }} bytes</div>
-<div>SHA-256 / MD5 (while reading)</div><div class="mono">{{ image_acq.sha256 }}<br>{{ image_acq.md5 }}</div>
-<div>Verification</div><div>{% if image_acq.verified %}<span class="pill ok">Re-hash matches</span>{% else %}<span class="pill bad">Re-hash differs</span>{% endif %}
-{% if image_acq.bad_sectors %} <span class="pill warn">{{ image_acq.bad_sectors|sum(attribute=1) }} unreadable sectors written as zeros</span>{% endif %}</div>{% endif %}
+{% if image_acq.bytes %}<div>Size</div><div>{{ "{:,}".format(image_acq.bytes) }} bytes</div>{% endif %}
+<div>SHA-256 / MD5 (while reading)</div><div class="mono">{{ image_acq.sha256 or "-" }}<br>{{ image_acq.md5 or "-" }}</div>
+<div>Verification</div><div>{% if image_acq.verified %}<span class="pill ok">Re-hash matches</span>{% elif image_acq.verified is none %}<span class="pill na">Not checked (ewfverify not found)</span>{% else %}<span class="pill bad">Re-hash differs</span>{% endif %}
+{% if image_acq.bad_sectors %} <span class="pill warn">{{ image_acq.bad_sectors|sum(attribute=1) }} unreadable sectors written as zeros</span>{% endif %}</div>
 <div>Started / finished (UTC)</div><div>{{ image_acq.started_utc }} / {{ image_acq.finished_utc }}</div>
 {% if image_acq.description %}<div>Description</div><div>{{ image_acq.description }}</div>{% endif %}</div>{% endif %}
 {% if disk and disk.status == "ran" %}

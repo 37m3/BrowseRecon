@@ -219,13 +219,17 @@ def cmd_image(args, case: Case | None = None) -> int:
         image = res["path"]
     else:
         print("E01 files: " + ", ".join(res["files"]))
+        print(f"  SHA-256 {res.get('sha256')}\n  MD5     {res.get('md5')}")
+        v = res.get("verified")
+        print("  verified: " + ("yes, ewfverify hash matches" if v else "not checked (ewfverify not found)"
+                                if v is None else "NO - ewfverify hash differs"))
         image = res["files"][0] if res["files"] else None
     if args.analyse and image:
         args.disk_image = image
         for k in ("offset", "no_slack", "no_unallocated", "recover_realloc"):
             setattr(args, k, getattr(args, k, None) or (None if k == "offset" else False))
         cmd_disk(args, case)
-    return 0 if res.get("verified", True) else 1
+    return 1 if res.get("verified") is False else 0
 
 
 def cmd_report(args, case: Case | None = None) -> int:

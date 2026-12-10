@@ -157,8 +157,24 @@ def image_e01(case: Case, source: str, out: Path, description: str) -> dict:
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise ImagingError(f"ewfacquire failed ({r.returncode}): {(r.stderr or r.stdout)[-800:]}")
-    return {"command": cmd, "output_tail": (r.stdout or "")[-2000:], "files": sorted(
-        str(p) for p in Path(target).parent.glob(Path(target).name + ".E??"))}
+    files = sorted(str(p) for p in Path(target).parent.glob(Path(target).name + ".E??"))
+    res = {"command": cmd, "output_tail": (r.stdout or "")[-2000:], "files": files,
+           "md5": _ewf_hash(r.stdout, "MD5"), "sha256": _ewf_hash(r.stdout, "SHA256")}
+    verify = shutil.which("ewfverify")
+    if verify and files:                       # re-read the E01 and recompute the hash of the data in it
+        v = subprocess.run([verify, "-q", "-d", "sha256", files[0]], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        res["verify_sha256"] = _ewf_hash(v.stdout, "SHA256")
+        res["verified"] = v.returncode == 0 and res["verify_sha256"] == res["sha256"] is not None
+    else:
+        res["verified"] = None                 # not checked: ewfverify not found
+    return res
+
+
+def _ewf_hash(text: str | None, algo: str) -> str | None:
+    import re
+    m = re.search(rf"^{algo} hash calculated over data:\s*([0-9a-f]+)", text or "", re.M)
+    return m.group(1) if m else None
 
 
 # --------------------------------------------------------------------------------- main entry
@@ -210,7 +226,7 @@ def acquire_image(case: Case, source: str, out: str | Path, fmt: str = "raw", us
                         "examiner": case.info.examiner, "description": description})
         sidecar = Path(str(out) + ".json")
         sidecar.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-        level = "INFO" if summary.get("verified", True) and not summary.get("bad_sectors") else "WARN"
+        level = "INFO" if summary.get("verified") is not False and not summary.get("bad_sectors") else "WARN"
         log.log("image.done", target=str(out), details={k: summary.get(k) for k in
                 ("format", "bytes", "sha256", "md5", "verify_sha256", "verified", "bad_sectors", "files")},
                 level=level)
