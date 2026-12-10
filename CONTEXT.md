@@ -66,7 +66,7 @@ src/browserecon/
   timeutil.py       WebKit epoch (microseconds since 1601) <-> UTC
   integrations/     deps.py, hindsight.py, volatility.py, sleuthkit.py, urlscan.py
   report/           render.py + templates/report.html.j2 (self-contained HTML)
-tests/              80 pytest tests; fixtures/make_profiles.py builds synthetic Chrome + Edge profiles
+tests/              82 pytest tests; fixtures/make_profiles.py builds synthetic Chrome + Edge profiles
 ```
 
 Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSERECON_VOL`.
@@ -74,7 +74,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 ## Status (2026-12-10)
 
 **Done and verified on Linux with synthetic data**
-- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 80 tests pass on Linux (on Windows 2 are skipped: the Linux-only real-TSK test and one other platform-specific test).
+- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 82 tests pass on Linux (on Windows 2 are skipped: the Linux-only real-TSK test and one other platform-specific test).
 - Hindsight 2026.11 (real install) runs on both profiles. On the synthetic data it only reports
   bookmarks, because the fixture History DB has a minimal schema; real profiles will parse fully.
 - The Sleuth Kit 4.12 (real) recovered a deleted History file from a FAT test image with a matching SHA-256.
@@ -85,7 +85,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 
 **Verified on the Windows 11 Pro lab VM ("Windows1", VirtualBox) on 2026-12-09/10**
 - Python 3.12.10, Chrome 158, Edge; Hindsight 20261100, Volatility 3 2.28.2, Sleuth Kit 4.15.0, WinPmem 4.0 rc2.
-- `pytest` at that time: 34 passed, 1 skipped (the Linux-only real-TSK test). The suite has since grown to 80.
+- `pytest` at that time: 34 passed, 1 skipped (the Linux-only real-TSK test). The suite has since grown to 82.
 - LAB-001 (browsers closed): 1,093 files, all OK, verify OK, Hindsight OK for both profiles.
 - LAB-002 (browsers running, default mode): refused, exit code 3.
 - LAB-003 (`--live-mode shadow`): 1,124 files, 66 `VIA_VSS`, 0 mismatches; shadow copy created and deleted.
@@ -139,7 +139,11 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 - IMG-001 disk imaging test (2026-12-10, VM): slack.vhd mounted read-only as disk 1, `browserecon image --source 1
   --out C:\evidence\img\slack_disk1.raw --analyse`: 67,108,864 bytes, SHA-256 d6ffcd7c...3d39a6c (matches
   Get-FileHash), re-hash verified, no bad sectors; the disk step on the new image gave the same result as
-  SLACK-001 (slack all zero, 72,460 URLs in unallocated). E01 (ewfacquire) not tested.
+  SLACK-001 (slack all zero, 72,460 URLs in unallocated).
+- E01 compatibility: the VM's Sleuth Kit 4.15.0 lists "ewf" in `mmls -i list`; `browserecon disk` on
+  tests/fixtures/e01/fat_deleted_history.E01 found 1 deleted Chrome History and recovered it with the expected
+  SHA-256 b96fd8c4...58e2d2; tests/test_e01_fixture.py passes on Windows. `image --format e01` (ewfacquire +
+  ewfverify) tested on Linux (libewf 20140814); ewfacquire is not installed in the VM.
 
 **Not yet tested**
 - Windows long paths (> 260 chars), E01 images, multiple OS users, Edge Legacy / very old Edge builds.

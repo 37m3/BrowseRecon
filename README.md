@@ -275,8 +275,10 @@ copy afterwards. `--analyse` runs the `disk` step on the new image.
 
 `--format e01` hands the job to `ewfacquire` from the open-source libewf project (LGPL) if it is on
 PATH, for a compressed EnCase (E01) image with the case number and examiner stored inside. Windows
-builds: [alpine-sec/ewf-tools](https://github.com/alpine-sec/ewf-tools). The Sleuth Kit reads E01
-only if it was built with libewf; the raw format always works. `browserecon deps` shows whether
+builds: [alpine-sec/ewf-tools](https://github.com/alpine-sec/ewf-tools). The hashes ewfacquire reports are
+recorded, and `ewfverify` (if present) re-reads the E01 to check them. The Sleuth Kit reads E01
+only if it was built with libewf (`mmls -i list` shows `ewf`; the official Windows 4.15.0 build
+does, tested with `tests/fixtures/e01/`); the raw format always works. `browserecon deps` shows whether
 ewfacquire was found.
 
 Capturing RAM on a lab VM: WinPmem or DumpIt. FTK Imager also works for disks if preferred.
@@ -293,7 +295,7 @@ pip install -e .[dev]
 pytest
 ```
 
-80 tests using synthetic profiles built with real Chromium table names (no personal data).
+82 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
 report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), and Hindsight / Volatility / TSK with their subprocess calls mocked. One test
