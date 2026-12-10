@@ -69,3 +69,14 @@ def test_findings_flags_broken_evidence():
 def test_when():
     assert when("2026-12-10T02:04:35.000Z") == "10 Dec 2026, 02:04 UTC"
     assert when(None) == "unknown time"
+
+
+def test_findings_memory_browser_not_selected():
+    d = {"memory": {"status": "ran", "browsers": {
+            "chrome": {"unique_urls": 975, "examined": 10, "not_selected": 0},
+            "edge": {"unique_urls": 0, "examined": 0, "not_selected": 21}}}}
+    mem = next(c for c in build_findings(d, [])["cards"] if c["title"] == "Computer memory (RAM)")
+    chrome, edge = mem["items"]
+    assert "975 web addresses" in chrome["text"]
+    assert "not examined in this memory run" in edge["text"] and "21 processes" in edge["text"]
+    assert "0 web addresses" not in edge["text"]

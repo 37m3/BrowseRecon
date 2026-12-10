@@ -233,11 +233,20 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
 
     # --- memory and disk ---------------------------------------------------------------------
     if mem.get("status") == "ran":
-        cards.append({"title": "Computer memory (RAM)", "ref": "#memory", "items": [
-            {"browser": b, "text": f"{_bname(b)}: {_plural(v.get('unique_urls', 0), 'web address', 'web addresses')} "
-                                   f"found in memory. Memory can hold private-window (Incognito / InPrivate) "
-                                   f"browsing that is never saved to disk."}
-            for b, v in (mem.get("browsers") or {}).items()]})
+        items = []
+        for b, v in (mem.get("browsers") or {}).items():
+            if v.get("examined") == 0 and v.get("not_selected"):
+                items.append({"browser": b, "text": f"{_bname(b)}: not examined in this memory run "
+                              f"({_plural(v['not_selected'], 'process', 'processes')} left out by choice, "
+                              f"e.g. --browser chrome). Run browserecon memory again to include it."})
+            elif v.get("examined") == 0:
+                items.append({"browser": b, "text": f"{_bname(b)}: no running {_bname(b)} process could be "
+                              f"examined in this memory image."})
+            else:
+                items.append({"browser": b, "text": f"{_bname(b)}: {_plural(v.get('unique_urls', 0), 'web address', 'web addresses')} "
+                              f"found in memory. Memory can hold private-window (Incognito / InPrivate) "
+                              f"browsing that is never saved to disk."})
+        cards.append({"title": "Computer memory (RAM)", "ref": "#memory", "items": items})
     disk = d.get("disk") or {}
     if disk.get("status") == "ran":
         cards.append({"title": "Deleted browser files (disk image)", "ref": "#disk", "items": [

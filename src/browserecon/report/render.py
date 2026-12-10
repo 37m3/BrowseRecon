@@ -80,6 +80,11 @@ def gather(case: Case, timeline_limit: int = 3000) -> dict:
         "chain_ok": chain_ok,
         "chain_problems": chain_problems,
     }
+    mem = data.get("memory") or {}
+    for b, st in (mem.get("browsers") or {}).items():   # how many of each browser's processes were examined
+        procs = [p for p in mem.get("processes") or [] if p.get("browser") == b]
+        st["examined"] = sum(1 for p in procs if p.get("status") in ("ok", "partial"))
+        st["not_selected"] = sum(1 for p in procs if p.get("status") == "not selected")
     data["findings"] = build_findings(data, timeline)
     data["icons"] = browser_icons()
     return data
