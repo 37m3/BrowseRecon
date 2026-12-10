@@ -25,6 +25,16 @@ FILE_WORDS = {
     "Top Sites": "most-visited sites",
 }
 
+CARD_ICONS = {'AI chatbot use': '🤖',
+    'What was searched for': '🔍',
+    'Websites visited': '🌐',
+    'Downloads': '📥',
+    'Browser add-ons installed by someone': '🧩',
+    'Words searched for by the examiner': '🔎',
+    'Computer memory (RAM)': '🧠',
+    'Deleted browser files (disk image)': '💽',
+    'Saved passwords': '🔑'}
+
 _PROMPT_RE = re.compile(r'"prompt"\s*:\s*"((?:[^"\\]|\\.){5,400})')
 
 
@@ -243,4 +253,6 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
                                    f"Passwords were counted only, never decrypted."}
             for b in browsers if logins.get(f"{b}_count") is not None]})
 
+    for c in cards:
+        c["icon"] = CARD_ICONS.get(c["title"], "")
     return {"integrity": _integrity(d), "cards": cards}

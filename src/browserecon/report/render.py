@@ -19,6 +19,14 @@ from ..integrations.deps import detect_all
 from ..timeutil import utc_now_iso
 
 TEMPLATES = Path(__file__).parent / "templates"
+ICONS = Path(__file__).parent / "icons"
+
+
+def browser_icons() -> dict[str, str]:
+    """Small Chrome / Edge badges as data: URIs, so the report stays a single self-contained file."""
+    from urllib.parse import quote
+    return {b: "data:image/svg+xml," + quote((ICONS / f"{b}.svg").read_text(encoding="utf-8").strip(), safe="")
+            for b in ("chrome", "edge")}
 
 
 def _json(p: Path) -> dict | None:
@@ -73,6 +81,7 @@ def gather(case: Case, timeline_limit: int = 3000) -> dict:
         "chain_problems": chain_problems,
     }
     data["findings"] = build_findings(data, timeline)
+    data["icons"] = browser_icons()
     return data
 
 

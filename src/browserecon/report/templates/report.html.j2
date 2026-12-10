@@ -44,6 +44,21 @@
   .filters { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
   .filters input, .filters select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
   .note { color: var(--muted); font-size: 12px; }
+  /* Browser badges in front of every Chrome / Edge label (tables, cards, findings) */
+  .chrome::before, .edge::before, .bico { content: ""; display: inline-block; width: 1.05em; height: 1.05em;
+      vertical-align: -0.17em; margin-right: 0.35em; background: center / contain no-repeat; }
+  .chrome::before, .bico.c { background-image: url("{{ icons.chrome|safe }}"); }
+  .edge::before, .bico.e { background-image: url("{{ icons.edge|safe }}"); }
+  td.num.chrome::before, td.num.edge::before, .noico::before { display: none; }
+  td.chrome, td.edge { white-space: nowrap; }
+  header h1 .bico { width: 1.1em; height: 1.1em; margin: 0 0.15em; }
+  .fcard li.chrome-i, .fcard li.edge-i { list-style: none; margin-left: -20px; padding-left: 1.6em; position: relative; }
+  .fcard li.chrome-i::before, .fcard li.edge-i::before { content: ""; position: absolute; left: 0; top: 0.25em;
+      width: 1.1em; height: 1.1em; background: center / contain no-repeat; }
+  .fcard li.chrome-i::before { background-image: url("{{ icons.chrome|safe }}"); }
+  .fcard li.edge-i::before { background-image: url("{{ icons.edge|safe }}"); }
+  .fcard h3 .ico { font-size: 22px; margin-right: 8px; }
+  .verdict b .ico { margin-right: 6px; }
   /* Findings / Full report tabs: pure CSS (radio buttons), so the report still needs no script */
   .viewtab { position: absolute; opacity: 0; pointer-events: none; }
   .tabs { display: flex; gap: 4px; padding: 10px 40px 0; background: #24292f; }
@@ -71,12 +86,12 @@
 </head>
 <body>
 <header>
-  <h1>BrowseRecon: Chrome vs Edge comparative analysis of browser evidence</h1>
+  <h1>BrowseRecon: <span class="bico c"></span>Chrome vs <span class="bico e"></span>Edge comparative analysis of browser evidence</h1>
   <p>Case <b>{{ case.case_id }}</b> · Examiner {{ case.examiner }} · Report generated {{ generated_utc }} (UTC) · BrowseRecon {{ tool_version }}</p>
 </header>
 <input type="radio" name="view" id="v-find" class="viewtab" checked>
 <input type="radio" name="view" id="v-full" class="viewtab">
-<div class="tabs"><label for="v-find">Findings (plain English)</label><label for="v-full">Full technical report</label></div>
+<div class="tabs"><label for="v-find">📋 Findings (plain English)</label><label for="v-full">🛠️ Full technical report</label></div>
 
 <section id="findings">
 <h2>What we found</h2>
@@ -84,13 +99,13 @@
 <i>Full technical report</i> tab shows where each one comes from, with file locations and hashes. All times are UTC.</p>
 {% set fi = findings.integrity %}
 <div class="verdict {{ 'good' if fi.ok else 'bad' }}">
-  <b>{{ "The evidence can be trusted" if fi.ok else "Check the evidence before relying on it" }}</b>
+  <b><span class="ico">{{ "✅" if fi.ok else "⚠️" }}</span>{{ "The evidence can be trusted" if fi.ok else "Check the evidence before relying on it" }}</b>
   {% for l in fi.lines %}<p>{{ l }}</p>{% endfor %}
   {% if fi.problems %}<p class="note">To look at: {% for p in fi.problems %}{{ p }}{% if not loop.last %} · {% endif %}{% endfor %}. <a href="#soundness" onclick="document.getElementById('v-full').checked=true">Why ›</a></p>{% endif %}
 </div>
 {% for c in findings.cards %}
 <div class="fcard">
-  <h3>{{ c.title }} {% if c.ref %}<a href="{{ c.ref }}" onclick="document.getElementById('v-full').checked=true">details ›</a>{% endif %}</h3>
+  <h3><span>{% if c.icon %}<span class="ico">{{ c.icon }}</span>{% endif %}{{ c.title }}</span> {% if c.ref %}<a href="{{ c.ref }}" onclick="document.getElementById('v-full').checked=true">details ›</a>{% endif %}</h3>
   <ul>{% for i in c["items"] %}<li class="{{ i.browser ~ '-i' if i.browser }}">{{ i.text }}{% if i.quote %}<blockquote>{{ i.quote }}</blockquote>{% endif %}</li>{% endfor %}</ul>
 </div>
 {% endfor %}
@@ -187,7 +202,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
   Locations are relative to the profile folder: <span class="chrome">Chrome</span> <code>%LOCALAPPDATA%\Google\Chrome\User Data\&lt;Profile&gt;\</code> ·
   <span class="edge">Edge</span> <code>%LOCALAPPDATA%\Microsoft\Edge\User Data\&lt;Profile&gt;\</code>. Differences are highlighted.</p>
 <table>
-  <tr><th>Artifact</th><th>Chrome location</th><th>Edge location</th><th class="num">Chrome</th><th class="num">Edge</th>
+  <tr><th>Artifact</th><th><span class="bico c"></span>Chrome location</th><th><span class="bico e"></span>Edge location</th><th class="num nowrap"><span class="bico c"></span>Chrome</th><th class="num nowrap"><span class="bico e"></span>Edge</th>
       <th>Counted as</th><th>Notes</th></tr>
   {% for r in comparison.rows %}
   <tr><td><b>{{ r.label }}</b><br><span class="note">{{ r.format }}</span></td>
@@ -198,7 +213,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
       <td class="num chrome">{{ r.chrome_count|fmtnum }}</td><td class="num edge">{{ r.edge_count|fmtnum }}</td>
       <td>{{ r.count_method }}
         {% for b in ["chrome", "edge"] %}{% for prof, d in (r[b ~ "_profiles"] or {}).items() %}{% if d.extra %}
-          <br><span class="note {{ b }}">{{ b }}/{{ prof }}: {% for k, v in d.extra.items() %}{{ k }}={{ v }} {% endfor %}</span>
+          <br><span class="note noico {{ b }}">{{ b }}/{{ prof }}: {% for k, v in d.extra.items() %}{{ k }}={{ v }} {% endfor %}</span>
         {% endif %}{% if d.error %}<br><span class="pill bad">{{ b }}/{{ prof }}: {{ d.error }}</span>{% endif %}{% endfor %}{% endfor %}
       </td><td>{{ r.notes }}</td></tr>
   {% endfor %}
@@ -229,7 +244,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 <h2 id="timeline">6. Timeline</h2>
 {% if timeline %}
 <p class="note">{{ timeline_total|fmtnum }} events (UTC){% if timeline_total > timeline|length %}; first {{ timeline|length|fmtnum }} shown. The full timeline is in output/analysis/timeline.csv{% endif %}.
-  Daily activity: <span class="chrome">■ Chrome</span> <span class="edge">■ Edge</span></p>
+  Daily activity: <span class="chrome noico">■ Chrome</span> <span class="edge noico">■ Edge</span></p>
 <div class="bars" title="Events per day">
   {% for d, c, e in activity %}<div class="bar" title="{{ d }}: Chrome {{ c }}, Edge {{ e }}">
     <span style="height:{{ (c / activity_max * 110)|round(1) }}px"></span><span style="height:{{ (e / activity_max * 110)|round(1) }}px"></span></div>{% endfor %}
