@@ -6,7 +6,7 @@
   Safe to run again at any time: it only installs what a check finds missing.
     1. Python 3.10+          (installs Python 3.12 with winget, per-user, if missing)
     2. .venv in the repo     (created if missing)
-    3. Python packages       (browserecon, jinja2, psutil, pytest; optional pyhindsight, volatility3)
+    3. Python packages       (browserecon, jinja2, psutil, openpyxl, pytest; optional pyhindsight, volatility3)
     4. The Sleuth Kit        (optional; official Windows build from the sleuthkit GitHub releases,
                               unpacked to -TskDir and added to the user PATH)
     5. browserecon deps      (final report)
@@ -160,13 +160,13 @@ if (Test-Path $VenvPy) {
 
 # 3. Python packages ------------------------------------------------------------------------------
 if (Test-Path $VenvPy) {
-    $core = [ordered]@{ browserecon = "browserecon"; jinja2 = "jinja2"; psutil = "psutil"; pytest = "pytest" }
+    $core = [ordered]@{ browserecon = "browserecon"; jinja2 = "jinja2"; psutil = "psutil"; openpyxl = "openpyxl"; pytest = "pytest" }
     $opt = [ordered]@{ pyhindsight = "hindsight"; volatility3 = "volatility3" }
     $missingCore = @($core.Keys | Where-Object { -not (Test-Module $_) })
     $missingOpt = @()
     if (-not $CoreOnly) { $missingOpt = @($opt.Keys | Where-Object { -not (Test-Module $_) }) }
 
-    if ($missingCore.Count -eq 0) { Add-Result "Core packages" "OK" "browserecon, jinja2, psutil, pytest" }
+    if ($missingCore.Count -eq 0) { Add-Result "Core packages" "OK" "browserecon, jinja2, psutil, openpyxl, pytest" }
     elseif (Confirm-Install ("core packages: " + ($missingCore -join ", "))) {
         & $VenvPy -m pip install --disable-pip-version-check -q --upgrade pip
         & $VenvPy -m pip install --disable-pip-version-check -q -e "$Repo[dev]"
