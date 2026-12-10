@@ -124,6 +124,10 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 - DEMO-002 (2026-12-10, after the review fixes): 3,028 files OK, Hindsight OK on both profiles with
   no console-encoding error, new "Search terms" row (Chrome 0, Edge 1), soundness 8 pass / 2 design,
   verify OK.
+- AI-001 Edge memory pass (2026-12-10 17:35-18:06 UTC, `--browser edge`, merged with the earlier Chrome pass
+  of the same image): 29 processes dumped in total (10 Chrome kept from the earlier pass), Edge 2,965 unique
+  URLs in RAM (Chrome 975), "test prompt bravo" 6 hits and "five browser artifacts" 8 hits in Edge memory.
+  Report and export rebuilt; soundness 8 pass / 2 design.
 
 - `scripts/setup.ps1` tested in the VM: ready install -> READY (exit 0); fresh clone with -CheckOnly -> NOT READY
   (exit 1); fresh clone with -Yes -RunTests -> created .venv, installed core + pyhindsight + volatility3,
