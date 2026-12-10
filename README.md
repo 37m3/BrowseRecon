@@ -206,7 +206,9 @@ browserecon memory --case D:\cases\C001 --image mem.raw --keyword "words from a 
 
 Results: report section 7, a "Deleted or cleared history" card in the Findings tab,
 `output/analysis/deleted_history.{json,csv}`, and the export. Finding nothing does not prove
-nothing was deleted: SQLite may already have reused the space. Deleted whole files (a deleted
+nothing was deleted: SQLite may already have reused the space, and on the lab VM the free space in
+Chrome's and Edge's History files was zero-filled (Chromium wipes deleted rows), in which case the
+Findings card says so and removed entries can only turn up in unallocated disk space or memory. Deleted whole files (a deleted
 History file) need a disk image: see `browserecon disk`.
 
 ## Forensic soundness
@@ -317,7 +319,7 @@ pip install -e .[dev]
 pytest
 ```
 
-86 tests using synthetic profiles built with real Chromium table names (no personal data).
+87 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
 report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), deleted-row carving of History, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test

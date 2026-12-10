@@ -96,3 +96,12 @@ def test_case_run_timeline_report_export(case, source_tree):
     from openpyxl import load_workbook
     wb = load_workbook(export_case(case, ("xlsx",))["files"]["xlsx"]["path"])
     assert "Deleted history" in wb.sheetnames and "History cleared" in wb.sheetnames
+
+
+def test_findings_wiped_free_space():
+    from browserecon.report.findings import build_findings
+    d = {"deleted_history": {"browsers": {"chrome": {"Default": {
+        "cleared": {"found": True, "last_cleared_utc": None}, "deleted": [], "older_copies_of_live_rows": 0,
+        "scanned": [{"file": "History", "bytes": 212992, "unused_bytes": 196858, "nonzero_unused_bytes": 53}]}}}}}
+    card = next(c for c in build_findings(d, [])["cards"] if c["title"] == "Deleted or cleared history")
+    assert "wiped (196,805 of 196,858 unused bytes are zero)" in card["items"][0]["text"]

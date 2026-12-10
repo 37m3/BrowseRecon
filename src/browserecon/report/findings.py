@@ -213,8 +213,15 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
                     items.append({"browser": b, "text": f"{who}: {_plural(len(dl), 'deleted history entry', 'deleted history entries')} "
                                   f"recovered from the History file" + (f", {len(timed)} with the page title and last visit time" if timed else "")
                                   + (" (e.g. " + ", ".join(h for h, _ in top) + ")" if top else "") + "."})
-                elif not c.get("last_cleared_utc"):
-                    items.append({"browser": b, "text": f"{who}: no sign of deleted or cleared history."})
+                else:
+                    h = next((f for f in r.get("scanned") or [] if f.get("file") == "History"), {})
+                    unused, nz = h.get("unused_bytes") or 0, h.get("nonzero_unused_bytes") or 0
+                    wiped = unused > 4096 and nz < unused * 0.01
+                    items.append({"browser": b, "text": f"{who}: no deleted history entries could be recovered"
+                                  + (f". The free space inside its History file is wiped ({unused - nz:,} of {unused:,} "
+                                     f"unused bytes are zero), so removed entries can only turn up elsewhere: "
+                                     f"in unallocated disk space (disk step) or in memory." if wiped else
+                                     (" and there is no sign that history was cleared." if not c.get("last_cleared_utc") else "."))})
         items.append({"text": "Recovered entries are pages that were in the history and later removed. Nothing found does "
                               "not prove nothing was deleted: the space may already have been reused."})
         cards.append({"title": "Deleted or cleared history", "ref": "#deleted", "items": items})
