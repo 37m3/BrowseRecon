@@ -177,6 +177,7 @@ queries, so they cross-check Hindsight rather than depend on it.
 |---|---|---|
 | History (URLs) | `History` | rows in `urls` |
 | Visits | `History` | rows in `visits`, plus `SUM(urls.visit_count)` |
+| Search terms | `History` | rows in `keyword_search_terms` (what was typed into the search engine) |
 | Downloads | `History` | rows in `downloads` |
 | Cookies | `Network\Cookies` (older: `Cookies`) | rows in `cookies` |
 | Cache | `Cache\Cache_Data` | cache entries (block-file index header, or `<hash>_0` files) |
@@ -189,6 +190,12 @@ queries, so they cross-check Hindsight rather than depend on it.
 | Collections (Edge only) | `Collections\collectionsSQLite` | rows in `items` |
 
 Outputs: `output/analysis/comparison.csv`, `comparison.json`, `timeline.csv`.
+
+In the timeline, each visit says how the page was reached, in words, decoded from
+`visits.transition`: for example `TYPED (typed in the address bar)`, `LINK (clicked a link)`,
+`FORM_SUBMIT (submitted a form)`, `RELOAD`, plus qualifiers such as `FORWARD_BACK` and
+`FROM_ADDRESS_BAR`. Each search term is a `search` event, dated by the first visit to its
+results page.
 
 ## Optional modules
 
@@ -223,7 +230,7 @@ pip install -e .[dev]
 pytest
 ```
 
-35 tests using synthetic profiles built with real Chromium table names (no personal data).
+65 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
 report rendering, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test

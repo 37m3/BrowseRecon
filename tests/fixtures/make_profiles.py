@@ -58,7 +58,10 @@ def make_profile(prof: Path, browser: str, sites: list[str], n_cookies: int, n_d
         "CREATE TABLE downloads(id INTEGER PRIMARY KEY, target_path LONGVARCHAR, total_bytes INTEGER, "
         "start_time INTEGER, end_time INTEGER, tab_url VARCHAR)",
         "CREATE TABLE downloads_url_chains(id INTEGER, chain_index INTEGER, url LONGVARCHAR)",
+        "CREATE TABLE keyword_search_terms(keyword_id INTEGER NOT NULL, url_id INTEGER NOT NULL, "
+        "term LONGVARCHAR NOT NULL, normalized_term LONGVARCHAR NOT NULL)",
     ], {"urls": urls, "visits": visits, "downloads": downloads,
+        "keyword_search_terms": [(2, 1, f"{browser} search term", f"{browser} search term")],
         "downloads_url_chains": [(d[0], 0, d[5]) for d in downloads]})
 
     cookies = [(wk(offset_min + c), f".site{c % 5}.example", f"cookie{c}", wk(offset_min + 99999))

@@ -37,7 +37,15 @@ ARTIFACTS: list[Artifact] = [
              extra_queries=(("sum_visit_count", "SELECT COALESCE(SUM(visit_count),0) FROM urls"),
                             ("sum_typed_count", "SELECT COALESCE(SUM(typed_count),0) FROM urls")),
              method="rows in visits; SUM(urls.visit_count)",
-             notes="visits.transition records how each page was reached.", timeline=True),
+             notes="visits.transition records how each page was reached (decoded in the timeline: "
+                   "TYPED, LINK, FORM_SUBMIT ...).", timeline=True),
+    Artifact("search_terms", "Search terms", "sqlite", ("History",),
+             "SELECT COUNT(*) FROM keyword_search_terms",
+             extra_queries=(("distinct_terms",
+                             "SELECT COUNT(DISTINCT normalized_term) FROM keyword_search_terms"),),
+             method="rows in keyword_search_terms",
+             notes="What the user typed into the search engine, linked to the results URL "
+                   "(url_id). Listed in the timeline as 'search'.", timeline=True),
     Artifact("downloads", "Downloads", "sqlite", ("History",),
              "SELECT COUNT(*) FROM downloads",
              extra_queries=(("url_chain_rows", "SELECT COUNT(*) FROM downloads_url_chains"),),

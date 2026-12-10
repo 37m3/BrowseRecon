@@ -26,6 +26,7 @@ def test_comparison_counts(case, source_tree):
     assert rows["extensions"]["chrome_count"] == 2
     assert next(iter(rows["extensions"]["edge_profiles"].values()))["extra"] == {"user_installed": 1, "built_in": 2}
     assert rows["collections"]["chrome_path"] == "n/a" and rows["collections"]["edge_count"] == 2
+    assert rows["search_terms"]["chrome_count"] == 1 and rows["search_terms"]["edge_count"] == 1
     assert rows["history"]["edge_path"].startswith(r"%LOCALAPPDATA%\Microsoft\Edge")
     assert "Edge only" in format_table(build_comparison(case))
 
@@ -41,7 +42,29 @@ def test_timeline_sorted_and_both_browsers(case, source_tree):
     events = build_timeline(_acquired(case, source_tree))
     assert events == sorted(events, key=lambda e: e["utc"])
     assert {e["browser"] for e in events} == {"chrome", "edge"}
-    assert {"visit", "download", "cookie_created", "autofill", "bookmark_added"} <= {e["event"] for e in events}
+    assert {"visit", "download", "cookie_created", "autofill", "bookmark_added", "search"} \
+        <= {e["event"] for e in events}
+
+
+def test_timeline_search_terms_and_transitions(case, source_tree):
+    events = build_timeline(_acquired(case, source_tree))
+    searches = [e for e in events if e["event"] == "search"]
+    assert {e["title"] for e in searches} == {"chrome search term", "edge search term"}
+    assert all(e["url"] and e["detail"].startswith("searched for: ") for e in searches)
+    visits = [e for e in events if e["event"] == "visit"]
+    assert visits and all("transition=" not in e["detail"] for e in visits)
+    # fixture: first visit = TYPED (1), the rest LINK (0); CHAIN_START/END qualifiers hidden
+    assert any(e["detail"].startswith("how=TYPED (typed in the address bar)") for e in visits)
+    assert any(e["detail"].startswith("how=LINK (clicked a link)") for e in visits)
+
+
+def test_describe_transition():
+    from browserecon.timeline import describe_transition
+    assert describe_transition(0x02000001) == "TYPED (typed in the address bar) +FROM_ADDRESS_BAR"
+    assert describe_transition(0x30000007) == "FORM_SUBMIT (submitted a form)"
+    assert describe_transition(0x81000000).startswith("LINK (clicked a link) +FORWARD_BACK,SERVER_REDIRECT")
+    assert describe_transition(-2147483648 | 8) == "RELOAD (reloaded the page) +SERVER_REDIRECT"
+    assert describe_transition(None) == "unknown"
 
 
 def test_report_renders(case, source_tree):

@@ -64,7 +64,7 @@ src/browserecon/
   timeutil.py       WebKit epoch (microseconds since 1601) <-> UTC
   integrations/     deps.py, hindsight.py, volatility.py, sleuthkit.py, urlscan.py
   report/           render.py + templates/report.html.j2 (self-contained HTML)
-tests/              35 pytest tests; fixtures/make_profiles.py builds synthetic Chrome + Edge profiles
+tests/              65 pytest tests; fixtures/make_profiles.py builds synthetic Chrome + Edge profiles
 ```
 
 Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSERECON_VOL`.
@@ -72,7 +72,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 ## Status (2026-12-10)
 
 **Done and verified on Linux with synthetic data**
-- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 35 tests pass.
+- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 65 tests pass (on Windows: 64 pass, 1 skipped, the Linux-only real-TSK test).
 - Hindsight 2026.11 (real install) runs on both profiles. On the synthetic data it only reports
   bookmarks, because the fixture History DB has a minimal schema; real profiles will parse fully.
 - The Sleuth Kit 4.12 (real) recovered a deleted History file from a FAT test image with a matching SHA-256.
@@ -83,7 +83,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 
 **Verified on the Windows 11 Pro lab VM ("Windows1", VirtualBox) on 2026-12-09/10**
 - Python 3.12.10, Chrome 158, Edge; Hindsight 20261100, Volatility 3 2.28.2, Sleuth Kit 4.15.0, WinPmem 4.0 rc2.
-- `pytest`: 34 passed, 1 skipped (the Linux-only real-TSK test).
+- `pytest` at that time: 34 passed, 1 skipped (the Linux-only real-TSK test). The suite has since grown to 65.
 - LAB-001 (browsers closed): 1,093 files, all OK, verify OK, Hindsight OK for both profiles.
 - LAB-002 (browsers running, default mode): refused, exit code 3.
 - LAB-003 (`--live-mode shadow`): 1,124 files, 66 `VIA_VSS`, 0 mismatches; shadow copy created and deleted.
@@ -124,7 +124,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 
 - `scripts/setup.ps1` tested in the VM: ready install -> READY (exit 0); fresh clone with -CheckOnly -> NOT READY
   (exit 1); fresh clone with -Yes -RunTests -> created .venv, installed core + pyhindsight + volatility3,
-  downloaded TSK 4.15.0, tests 44 passed / 1 skipped, READY. Hindsight/Volatility are now also found in the
+  downloaded TSK 4.15.0, tests 44 passed / 1 skipped (suite size at the time), READY. Hindsight/Volatility are now also found in the
   venv when it is not activated.
 
 **Not yet tested**
