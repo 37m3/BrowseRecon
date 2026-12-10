@@ -103,13 +103,57 @@ def cmd_compare(args, case: Case | None = None) -> int:
 def cmd_memory(args, case: Case | None = None) -> int:
     from .integrations import volatility
     case = case or _case(args)
-    res = volatility.run(case, args.memory_image, keep_dumps=args.keep_dumps, max_pids=args.max_pids)
+    from .keywords import load_keywords
+    kws = load_keywords(getattr(args, "keyword", None), getattr(args, "keywords_file", None))
+    res = volatility.run(case, args.memory_image, keep_dumps=args.keep_dumps, max_pids=args.max_pids,
+                         keywords=kws or None)
     if res["status"] != "ran":
         print(f"Memory analysis {res['status']}: {res.get('reason')}")
         (case.out("memory") / "memory_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
         return 0 if res["status"] == "not_run" else 1
     for b, s in res["browsers"].items():
         print(f"  {b}: {s['unique_urls']} unique URLs in RAM")
+    if res.get("keywords"):
+        for b, counts in res["keywords"]["matches"].items():
+            print(f"  {b}: keyword matches in RAM: " + ", ".join(f"{k!r}={n}" for k, n in counts.items()))
+    return 0
+
+
+def cmd_aichat(args, case: Case | None = None) -> int:
+    from .aichat import analyze
+    case = case or _case(args)
+    res = analyze(case)
+    print("\nAI chatbot activity:")
+    for bp, e in res["profiles"].items():
+        s = e["summary"]
+        print(f"  {bp}: services={', '.join(s['services']) or 'none'} visits={s['visits']} "
+              f"conversations={s['conversations']} cookies={s['cookies']} "
+              f"local_storage={s['local_storage_keys']} session_storage={s['session_storage_keys']} "
+              f"indexeddb_records={s['indexeddb_records']}")
+        for c in e["conversations"]:
+            print(f"    {c['service']} {c['conversation_id']}  \"{c['title'] or ''}\"  first {c['first_utc']}")
+    return 0
+
+
+def cmd_search(args, case: Case | None = None) -> int:
+    from .keywords import load_keywords
+    from .search import search_profiles
+    case = case or _case(args)
+    kws = load_keywords(getattr(args, "keyword", None), getattr(args, "keywords_file", None))
+    if not kws:
+        print("No keywords given (--keyword or --keywords-file).")
+        return 2
+    res = search_profiles(case, kws)
+    print(f"\nKeyword search in profile copies: {res['files_with_hits']} file(s) with hits")
+    for k, n in res["total_matches"].items():
+        print(f"  {k!r}: {n} match(es)")
+    shown = set()
+    for h in res["hits"]:
+        key = (h["browser"], h["file"], h["keyword"])
+        if key in shown:
+            continue
+        shown.add(key)
+        print(f"    {h['browser']}/{h['profile']} {h['file']} [{h['method']}] {h['keyword']!r}: {h['context'][:100]}")
     return 0
 
 
@@ -154,6 +198,12 @@ def cmd_run_all(args) -> int:
         return rc
     cmd_parse(args, case)
     cmd_compare(args, case)
+    for step in ([cmd_aichat] + ([cmd_search] if args.keyword or args.keywords_file else [])):
+        try:
+            step(args, case)
+        except Exception as exc:          # optional analysis must not stop the pipeline
+            case.custody.log(f"{step.__name__}.error", details={"error": repr(exc)}, level="ERROR")
+            print(f"  {step.__name__} failed: {exc!r}")
     if args.memory_image:
         cmd_memory(args, case)
     if args.disk_image:
@@ -182,6 +232,10 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--case-dir", help="Parent folder holding cases")
         sp.add_argument("--examiner", required=examiner_required,
                         help="Examiner performing this step (defaults to the case examiner)")
+
+    def keyword_args(sp):
+        sp.add_argument("--keyword", action="append", help="Text to search for (repeatable), e.g. words of a prompt")
+        sp.add_argument("--keywords-file", help="UTF-8 file with one keyword per line")
 
     def acquire_args(sp):
         sp.add_argument("--browser", choices=["chrome", "edge", "both"], default="both")
@@ -217,7 +271,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--image", dest="memory_image", required=True)
     sp.add_argument("--keep-dumps", action="store_true", help="Keep per-process dumps (large)")
     sp.add_argument("--max-pids", type=int)
+    keyword_args(sp)
     sp.set_defaults(func=cmd_memory)
+
+    sp = sub.add_parser("aichat", help="AI chatbot activity (ChatGPT, Gemini, Claude, Copilot...) in the profiles")
+    case_args(sp); sp.set_defaults(func=cmd_aichat)
+
+    sp = sub.add_parser("search", help="Keyword search in the profile copies (incl. decompressed LevelDB)")
+    case_args(sp)
+    keyword_args(sp)
+    sp.set_defaults(func=cmd_search)
 
     sp = sub.add_parser("disk", help="Sleuth Kit: deleted files and slack space in a disk image")
     case_args(sp)
@@ -241,7 +304,9 @@ def build_parser() -> argparse.ArgumentParser:
     acquire_args(sp)
     sp.add_argument("--memory-image"); sp.add_argument("--disk-image")
     sp.add_argument("--offset", type=int); sp.add_argument("--no-slack", action="store_true")
+    sp.add_argument("--no-unallocated", action="store_true")
     sp.add_argument("--recover-realloc", action="store_true")
+    keyword_args(sp)
     sp.add_argument("--keep-dumps", action="store_true"); sp.add_argument("--max-pids", type=int)
     sp.add_argument("--timeout", type=int, default=3600)
     sp.add_argument("--timeline-limit", type=int, default=3000)

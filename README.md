@@ -137,6 +137,25 @@ environment (host, OS, OS user, Python, browserecon and every dependency version
 Note: a hash chain makes tampering *detectable*, not impossible. For coursework, record the final
 `entry_hash` in your notes or report so the whole log can be checked against it later.
 
+## AI chatbot activity and keyword search
+
+```powershell
+browserecon aichat --case D:\cases\C001                                  # also part of run-all
+browserecon search --case D:\cases\C001 --keyword "words from a prompt"  # profile copies
+browserecon memory --case D:\cases\C001 --image mem.raw --keyword "words from a prompt"
+```
+
+* `aichat` lists, per profile, ChatGPT / Gemini / Claude / Copilot / Perplexity / DeepSeek visits,
+  conversation IDs and titles (History), session cookie names, and what those sites stored in
+  Local Storage, Session Storage and IndexedDB. LevelDB folders are read with a built-in, read-only
+  reader that also decompresses Snappy blocks and shows overwritten or deleted values still on disk.
+* `search` scans every file in the profile copies (and decoded LevelDB records) for each keyword,
+  as UTF-8 and UTF-16LE, case-insensitive, with context. `--keywords-file` takes one keyword per line.
+* `memory --keyword` runs the same search inside each Chrome/Edge process dump. A prompt typed into a
+  web chatbot is sent to the provider's servers; while the tab is open it is usually still in RAM.
+* Output: `output/analysis/ai_chat.json`, `ai_conversations.csv`, `keyword_hits.csv`,
+  `output/memory/memory_keyword_hits.csv`; report sections 7 and 8. `run-all` accepts `--keyword` too.
+
 ## Forensic soundness
 
 Section 2 of the report (and `output/analysis/soundness.json`) lists the criteria the tool is built

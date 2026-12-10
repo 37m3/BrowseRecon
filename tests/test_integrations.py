@@ -73,10 +73,14 @@ def test_volatility_end_to_end_mocked(case, tmp_path, monkeypatch):
         pid = cmd[cmd.index("--pid") + 1]
         out = cmd[cmd.index("-o") + 1]
         url = b"https://private.example.com/incognito" if pid == "200" else b"https://bank.example.net/"
-        (__import__("pathlib").Path(out) / f"pid.{pid}.dmp").write_bytes(b"\x00" + url + b"\x00")
+        prompt = "Write a poem about chain of custody".encode("utf-16-le") if pid == "200" else b""
+        (__import__("pathlib").Path(out) / f"pid.{pid}.dmp").write_bytes(b"\x00" + url + b"\x00" + prompt)
         return SimpleNamespace(returncode=0, stdout="", stderr="")
     monkeypatch.setattr(volatility, "_run", fake_run)
-    res = volatility.run(case, img)
+    res = volatility.run(case, img, keywords=["chain of custody"])
+    assert res["keywords"]["matches"] == {"chrome": {"chain of custody": 0}, "edge": {"chain of custody": 1}}
+    assert "Write a poem about chain of custody" in res["keywords"]["hits"][0]["context"]
+    assert (case.root / "output/memory/memory_keyword_hits.csv").exists()
     assert res["browsers"]["edge"]["unique_urls"] == 1
     assert res["browsers"]["chrome"]["unique_urls"] == 1
     assert not list((case.root / "output/memory/dumps").glob("*.dmp"))   # dumps removed by default
@@ -153,3 +157,13 @@ def test_tools_found_next_to_interpreter(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", "")
     monkeypatch.delenv("BROWSERECON_HINDSIGHT", raising=False)
     assert deps._which("hindsight") == str(exe)
+
+
+def test_urlscan_stream_length_multiple_of_chunk():
+    import io
+    from browserecon.integrations.urlscan import scan_stream
+    data = b"\x00" * 8100 + b"https://edge.example.org/tail"   # inside the held-back overlap
+    data += b"\x00" * (8192 - len(data))
+    assert len(data) == 8192
+    urls, _ = scan_stream(io.BytesIO(data), chunk=4096)
+    assert "https://edge.example.org/tail" in urls

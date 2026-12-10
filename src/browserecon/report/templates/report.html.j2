@@ -54,7 +54,7 @@
 </header>
 <nav>
   <a href="#case">Case</a><a href="#soundness">Soundness</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
-  <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#hindsight">Hindsight</a>
+  <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#aichat">AI chat</a><a href="#keywords">Keywords</a><a href="#hindsight">Hindsight</a>
   <a href="#memory">Memory</a><a href="#disk">Disk</a><a href="#custody">Chain of custody</a>
 </nav>
 <main>
@@ -204,7 +204,50 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 </table>
 {% else %}<p><span class="pill na">No events</span></p>{% endif %}
 
-<h2 id="hindsight">7. Hindsight</h2>
+<h2 id="aichat">7. AI chatbot activity</h2>
+<p class="note">Visits, conversation IDs and titles (History), session cookies (names only), and what the sites saved in
+Local Storage, Session Storage and IndexedDB, for ChatGPT, Gemini, Claude, Copilot, Perplexity and DeepSeek.
+Prompt text normally goes to the provider's servers and is not written to disk, so RAM (section 10) and the keyword
+search (section 8) are where typed prompts can turn up.</p>
+{% if aichat %}
+<table><tr><th>Browser / profile</th><th>Services</th><th class="num">Visits</th><th class="num">Conversations</th><th class="num">Cookies</th>
+<th class="num">Local Storage keys</th><th class="num">Session Storage keys</th><th class="num">IndexedDB records</th></tr>
+{% for bp, e in aichat.profiles.items() %}{% set s = e.summary %}<tr><td class="{{ bp.split('/')[0] }}">{{ bp }}</td><td>{{ s.services|join(", ") or "–" }}</td>
+<td class="num">{{ s.visits }}</td><td class="num">{{ s.conversations }}</td><td class="num">{{ s.cookies }}</td><td class="num">{{ s.local_storage_keys }}</td>
+<td class="num">{{ s.session_storage_keys }}</td><td class="num">{{ s.indexeddb_records|fmtnum }}</td></tr>{% endfor %}
+</table>
+{% for bp, e in aichat.profiles.items() if e.conversations or e.local_storage or e.session_storage or e.indexeddb %}
+<details open><summary class="{{ bp.split('/')[0] }}">{{ bp }}</summary>
+{% if e.conversations %}<h3>Conversations (from History)</h3>
+<table><tr><th>Service</th><th>Title</th><th>Conversation ID</th><th>First visit (UTC)</th><th>Last visit (UTC)</th><th class="num">Visits</th></tr>
+{% for c in e.conversations %}<tr><td>{{ c.service }}</td><td><b>{{ c.title or "–" }}</b></td><td class="mono">{{ c.conversation_id }}</td>
+<td class="mono">{{ c.first_utc }}</td><td class="mono">{{ c.last_utc }}</td><td class="num">{{ c.visits }}</td></tr>{% endfor %}</table>{% endif %}
+{% if e.session_storage %}<h3>Session Storage</h3>
+<table><tr><th>Origin</th><th>Key</th><th>Value (start)</th><th>State</th></tr>
+{% for x in e.session_storage[:100] %}<tr><td>{{ x.origin }}</td><td class="mono">{{ x.key }}</td><td class="mono">{{ x.value_preview[:200] }}</td><td>{{ "live" if x.live else "deleted" }}</td></tr>{% endfor %}</table>{% endif %}
+{% if e.local_storage %}<h3>Local Storage</h3>
+<table><tr><th>Origin</th><th>Key</th><th>Value (start)</th><th>State</th></tr>
+{% for x in e.local_storage[:100] %}<tr><td>{{ x.origin }}</td><td class="mono">{{ x.key }}</td><td class="mono">{{ x.value_preview[:200] }}</td><td>{{ "live" if x.live else "deleted" }}</td></tr>{% endfor %}</table>{% endif %}
+{% for x in e.indexeddb %}<h3>IndexedDB: {{ x.origin }}</h3>
+<p class="note">{{ x.records|fmtnum }} records ({{ x.live_records|fmtnum }} live), {{ x.blob_files }} blob files. Readable text fragments (first 40):</p>
+<ul class="mono">{% for t in x.text_fragments[:40] %}<li>{{ t[:200] }}</li>{% endfor %}</ul>{% endfor %}
+</details>{% endfor %}
+{% else %}<p><span class="pill na">Not run</span> Run <code>browserecon aichat</code>.</p>{% endif %}
+
+<h2 id="keywords">8. Keyword search</h2>
+{% if keywords or (memory and memory.keywords) %}
+{% if keywords %}<p>Profile copies: keywords {% for k, n in keywords.total_matches.items() %}<code>{{ k }}</code> ({{ n }} match{{ "es" if n != 1 }}){% if not loop.last %}, {% endif %}{% endfor %}.
+<span class="note">Raw scan of every file plus decoded (decompressed) LevelDB records. Full list: output/analysis/keyword_hits.csv.</span></p>
+{% if keywords.hits %}<table><tr><th>Browser</th><th>File</th><th>Method</th><th>Keyword</th><th>Encoding</th><th>Context</th></tr>
+{% for h in keywords.hits[:200] %}<tr><td class="{{ h.browser }}">{{ h.browser }}</td><td class="mono">{{ h.file }}</td><td>{{ h.method }}</td><td>{{ h.keyword }}</td><td>{{ h.encoding }}</td><td class="mono">{{ h.context }}</td></tr>{% endfor %}</table>{% endif %}{% endif %}
+{% if memory and memory.keywords %}<p>Memory image (browser processes): {% for b, counts in memory.keywords.matches.items() %}<span class="{{ b }}">{{ b }}</span>
+{% for k, n in counts.items() %}<code>{{ k }}</code> {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}{% if not loop.last %}; {% endif %}{% endfor %}.
+<span class="note">Full list: output/memory/memory_keyword_hits.csv.</span></p>
+{% if memory.keywords.hits %}<table><tr><th>Browser</th><th>PID</th><th>Keyword</th><th>Encoding</th><th>Context</th></tr>
+{% for h in memory.keywords.hits[:200] %}<tr><td class="{{ h.browser }}">{{ h.browser }}</td><td>{{ h.pid }}</td><td>{{ h.keyword }}</td><td>{{ h.encoding }}</td><td class="mono">{{ h.context }}</td></tr>{% endfor %}</table>{% endif %}{% endif %}
+{% else %}<p><span class="pill na">Not run</span> Optional: <code>browserecon search --keyword "..."</code> and <code>browserecon memory --keyword "..."</code>.</p>{% endif %}
+
+<h2 id="hindsight">9. Hindsight</h2>
 {% if hindsight and hindsight.status == "ran" %}
 <p>Hindsight {{ hindsight.version or "" }} was run on each working copy. Its full output (SQLite) is in <code>output/hindsight/</code>.</p>
 <table><tr><th>Profile</th><th>Status</th><th>Output SHA-256</th><th>Records by type</th></tr>
@@ -215,7 +258,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 {% endfor %}</table>
 {% else %}<p><span class="pill na">Not run</span> {{ hindsight.reason if hindsight else "Run browserecon parse." }}</p>{% endif %}
 
-<h2 id="memory">8. Memory analysis (Volatility 3)</h2>
+<h2 id="memory">10. Memory analysis (Volatility 3)</h2>
 {% if memory and memory.status == "ran" %}
 <div class="kv"><div>Image</div><div class="mono">{{ memory.image }}</div><div>SHA-256</div><div class="mono">{{ memory.image_sha256 }}</div>
 <div>Volatility 3</div><div>{{ memory.version or "–" }}</div></div>
@@ -226,7 +269,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 <p class="note">Includes URLs from Incognito / InPrivate windows, which are never written to disk. Full list: output/memory/memory_urls.csv.</p>
 {% else %}<p><span class="pill na">Not run</span> {{ memory.reason if memory else "Optional: browserecon memory --image <file>" }}</p>{% endif %}
 
-<h2 id="disk">9. Disk image analysis (The Sleuth Kit)</h2>
+<h2 id="disk">11. Disk image analysis (The Sleuth Kit)</h2>
 {% if disk and disk.status == "ran" %}
 <div class="kv"><div>Image</div><div class="mono">{{ disk.image }}</div><div>SHA-256</div><div class="mono">{{ disk.image_sha256 }}</div>
 <div>Partition offsets</div><div>{{ disk.offsets|join(", ") }}</div></div>
@@ -244,7 +287,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 <p class="note">On Windows NTFS, file slack is often zero-filled when files are written (observed on Windows 11 in the lab test), so remnants of deleted browser data are usually found in unallocated clusters rather than in slack. URL lists: output/disk/*_urls_o*.csv.</p>
 {% else %}<p><span class="pill na">Not run</span> {{ disk.reason if disk else "Optional: browserecon disk --image <file>" }}</p>{% endif %}
 
-<h2 id="custody">10. Chain of custody</h2>
+<h2 id="custody">12. Chain of custody</h2>
 <p>{% if chain_ok %}<span class="pill ok">Hash chain verified</span>{% else %}<span class="pill bad">Hash chain broken</span>
   {% for p in chain_problems %}<br><span class="note">{{ p }}</span>{% endfor %}{% endif %}
   {{ custody|length }} entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>

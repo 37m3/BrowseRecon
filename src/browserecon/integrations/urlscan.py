@@ -36,11 +36,13 @@ def scan_stream(fh: BinaryIO, chunk: int = CHUNK) -> tuple[Counter, int]:
     tail = b""
     while True:
         buf = fh.read(chunk)
-        if not buf:
+        if not buf and not tail:
             break
         data = tail + buf
         # Only count matches that start in the non-overlap region to avoid double counting.
-        limit = len(data) - ov if len(buf) == chunk else len(data)
+        # An empty read flushes the held-back overlap (stream length a multiple of chunk).
+        full = len(buf) == chunk
+        limit = len(data) - ov if full else len(data)
         for rx, enc in ((URL_ASCII, "ascii"), (URL_UTF16, "utf-16-le")):
             for m in rx.finditer(data):
                 if m.start() >= limit:
@@ -52,7 +54,9 @@ def scan_stream(fh: BinaryIO, chunk: int = CHUNK) -> tuple[Counter, int]:
         while 0 <= pos < limit:
             sqlite_hits += 1
             pos = data.find(SQLITE_MAGIC, pos + 1)
-        tail = data[limit:] if len(buf) == chunk else b""
+        if not full:
+            break
+        tail = data[limit:]
     return urls, sqlite_hits
 
 

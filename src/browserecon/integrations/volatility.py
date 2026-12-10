@@ -3,7 +3,8 @@
 Steps
   1. windows.pslist (JSON renderer)        -> PIDs of chrome.exe / msedge.exe
   2. windows.memmap --pid N --dump         -> per-process memory dump
-  3. stream-scan each dump for URLs (ASCII + UTF-16LE); hash and (by default) delete dumps
+  3. stream-scan each dump for URLs (ASCII + UTF-16LE) and, if given, keywords such as words from
+     a prompt typed into a web chatbot; hash and (by default) delete dumps
 URLs from Incognito / InPrivate windows only ever exist in RAM, so this is where they show up.
 """
 from __future__ import annotations
@@ -18,6 +19,7 @@ from pathlib import Path
 from ..case import Case
 from ..hashing import sha256_file
 from .deps import detect_volatility
+from ..keywords import KeywordScanner
 from .urlscan import scan_stream, top_domains
 
 PROC_TO_BROWSER = {"chrome.exe": "chrome", "msedge.exe": "edge"}
@@ -51,7 +53,7 @@ def parse_pslist_json(text: str) -> list[dict]:
 
 
 def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int | None = None,
-        timeout: int = 7200) -> dict:
+        timeout: int = 7200, keywords: list[str] | None = None) -> dict:
     log = case.custody
     image = Path(image)
     dep = detect_volatility()
@@ -84,6 +86,8 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
     dump_dir.mkdir(exist_ok=True)
     per_browser: dict[str, Counter] = {"chrome": Counter(), "edge": Counter()}
     url_rows = []
+    kw_rows: list[dict] = []
+    kw_counts: dict[str, dict[str, int]] = {b: {k: 0 for k in keywords or []} for b in ("chrome", "edge")}
     for p in procs:
         cmd = base + ["-o", str(dump_dir), "windows.memmap.Memmap", "--pid", str(p["pid"]), "--dump"]
         r = _run(cmd, timeout)
@@ -100,6 +104,16 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
             p["urls"] = len(urls)
             for u, n in urls.items():
                 url_rows.append({"browser": p["browser"], "pid": p["pid"], "url": u, "hits": n})
+            if keywords:
+                sc = KeywordScanner(keywords)
+                with open(d, "rb") as fh:
+                    sc.scan_stream(fh)
+                for k, n in sc.counts.items():
+                    kw_counts[p["browser"]][k] += n
+                p["keyword_matches"] = dict(sc.counts)
+                kw_rows += [{"browser": p["browser"], "pid": p["pid"], "keyword": h.keyword,
+                             "encoding": h.encoding, "offset": h.offset, "context": h.context}
+                            for h in sc.hits]
             log.log("memory.dump.scanned", target=str(d),
                     details={"pid": p["pid"], "sha256": p["dump_sha256"], "unique_urls": len(urls),
                              "kept": keep_dumps})
@@ -112,12 +126,24 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
         w = csv.DictWriter(fh, fieldnames=["browser", "pid", "url", "hits"])
         w.writeheader()
         w.writerows(url_rows)
+    kw_summary = None
+    if keywords:
+        kpath = out_dir / "memory_keyword_hits.csv"
+        with open(kpath, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=["browser", "pid", "keyword", "encoding", "offset", "context"])
+            w.writeheader()
+            w.writerows(kw_rows)
+        kw_summary = {"keywords": keywords, "matches": kw_counts, "hits": kw_rows[:1000],
+                      "csv": str(kpath), "csv_sha256": sha256_file(kpath)}
+        log.log("memory.keywords", target=str(kpath),
+                details={"keywords": keywords, "matches": kw_counts, "csv_sha256": kw_summary["csv_sha256"]})
     summary = {
         "status": "ran", "image": str(image), "image_sha256": img_hash, "version": dep.version,
         "processes": procs,
         "browsers": {b: {"unique_urls": len(c), "top_domains": top_domains(c, 20)}
                      for b, c in per_browser.items()},
         "csv": str(csv_path), "csv_sha256": sha256_file(csv_path),
+        "keywords": kw_summary,
     }
     (out_dir / "memory_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     log.log("memory.done", details={b: v["unique_urls"] for b, v in summary["browsers"].items()})

@@ -47,6 +47,10 @@ src/browserecon/
   case.py           case folder + case.json
   custody.py        hash-chained append-only log, verify_chain()
   hashing.py        streaming SHA-256
+  leveldb.py        read-only LevelDB reader (.log + .ldb, pure-Python Snappy)
+  aichat.py         AI chatbot activity: History, cookies, Local/Session Storage, IndexedDB
+  keywords.py       keyword scanner (UTF-8 + UTF-16LE, case-insensitive, context)
+  search.py         keyword search over working/ profile copies (raw + decoded LevelDB)
   soundness.py      forensic soundness criteria (ACPO, ISO/IEC 27037/27041, NIST SP 800-86) checked per case
   extensions.py     extension inventory: built in vs added (Secure Preferences extensions.settings)
   discovery.py      User Data + profiles (Local State info_cache), running-browser check (psutil)
