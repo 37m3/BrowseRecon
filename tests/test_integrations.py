@@ -141,3 +141,15 @@ def test_tsk_end_to_end_mocked(case, tmp_path, monkeypatch):
     assert res["slack"]["2048"]["bytes"] == 50 and res["slack"]["2048"]["nonzero_bytes"] == 49
     assert res["slack"]["2048"]["unique_urls"] == 1
     assert res["unallocated"]["2048"]["unique_urls"] == 1 and res["unallocated"]["2048"]["returncode"] == 0
+
+
+def test_tools_found_next_to_interpreter(tmp_path, monkeypatch):
+    import sys
+    from browserecon.integrations import deps
+    exe = tmp_path / ("hindsight.exe" if sys.platform == "win32" else "hindsight")
+    exe.write_text("")
+    exe.chmod(0o755)
+    monkeypatch.setattr(deps.sys, "executable", str(tmp_path / "python"))
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.delenv("BROWSERECON_HINDSIGHT", raising=False)
+    assert deps._which("hindsight") == str(exe)

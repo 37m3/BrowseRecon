@@ -190,6 +190,8 @@ if (Test-Path $VenvPy) {
     } else { Add-Result "Optional pkgs" "MISSING" ($missingOpt -join ", ") }
 }
 
+if (-not (Test-Path $VenvPy)) { Add-Result "Packages" "MISSING" "Needs .venv first." }
+
 # 4. The Sleuth Kit -------------------------------------------------------------------------------
 if ($CoreOnly) {
     Add-Result "Sleuth Kit" "SKIPPED" "-CoreOnly"

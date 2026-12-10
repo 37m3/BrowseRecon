@@ -38,6 +38,21 @@ def _module_available(mod: str) -> bool:
         return False
 
 
+def _which(*names: str) -> str | None:
+    """PATH lookup, then the folder of the running interpreter (a venv's Scripts/ or bin/),
+    so tools installed in the venv are found even when the venv is not activated."""
+    for n in names:
+        hit = shutil.which(n)
+        if hit:
+            return hit
+    here = os.path.dirname(sys.executable)
+    for n in names:
+        hit = shutil.which(n, path=here)
+        if hit:
+            return hit
+    return None
+
+
 @lru_cache(maxsize=None)
 def _version_from_help(exe: str, pattern: str) -> str | None:
     """For tools installed in another environment: read the version from their --help banner."""
@@ -51,14 +66,14 @@ def _version_from_help(exe: str, pattern: str) -> str | None:
 
 
 def detect_hindsight() -> Dep:
-    exe = os.environ.get("BROWSERECON_HINDSIGHT") or shutil.which("hindsight") or shutil.which("hindsight.py")
+    exe = os.environ.get("BROWSERECON_HINDSIGHT") or _which("hindsight", "hindsight.py")
     ver = _pkg_version("pyhindsight") or (exe and _version_from_help(exe, r"Hindsight v(\S+)"))
     avail = bool(exe) or _module_available("pyhindsight")
     return Dep("hindsight", avail, ver, exe, "pip install pyhindsight")
 
 
 def detect_volatility() -> Dep:
-    exe = os.environ.get("BROWSERECON_VOL") or shutil.which("vol") or shutil.which("vol.py")
+    exe = os.environ.get("BROWSERECON_VOL") or _which("vol", "vol.py")
     ver = _pkg_version("volatility3") or (exe and _version_from_help(exe, r"Volatility 3 Framework (\S+)"))
     avail = bool(exe) or _module_available("volatility3")
     return Dep("volatility3", avail, ver, exe, "pip install volatility3")
