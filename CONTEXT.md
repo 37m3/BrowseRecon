@@ -72,7 +72,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 ## Status (2026-12-10)
 
 **Done and verified on Linux with synthetic data**
-- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 65 tests pass (on Windows: 64 pass, 1 skipped, the Linux-only real-TSK test).
+- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 65 tests pass on Linux (on Windows 2 are skipped: the Linux-only real-TSK test and one other platform-specific test).
 - Hindsight 2026.11 (real install) runs on both profiles. On the synthetic data it only reports
   bookmarks, because the fixture History DB has a minimal schema; real profiles will parse fully.
 - The Sleuth Kit 4.12 (real) recovered a deleted History file from a FAT test image with a matching SHA-256.
@@ -121,6 +121,9 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
   folder; extensions read from Secure Preferences). 110 files OK, verify OK, soundness 8 pass / 2 design,
   all 7 Hindsight cross-checks match. Cookies = 0 is correct (the test sites set no cookies).
 - FINAL-001 refreshed: soundness 8 pass / 2 design, all Hindsight cross-checks match.
+- DEMO-002 (2026-12-10, after the review fixes): 3,028 files OK, Hindsight OK on both profiles with
+  no console-encoding error, new "Search terms" row (Chrome 0, Edge 1), soundness 8 pass / 2 design,
+  verify OK.
 
 - `scripts/setup.ps1` tested in the VM: ready install -> READY (exit 0); fresh clone with -CheckOnly -> NOT READY
   (exit 1); fresh clone with -Yes -RunTests -> created .venv, installed core + pyhindsight + volatility3,
