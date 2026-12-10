@@ -154,11 +154,39 @@ def _unix(v):
         return None
 
 
+def deleted_history_events(case: Case) -> list[Event]:
+    """Rows recovered from deleted space of History, and the last "Clear browsing data" time."""
+    f = case.out("analysis") / "deleted_history.json"
+    if not f.exists():
+        return []
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except ValueError:
+        return []
+    ev = []
+    for b, profs in (data.get("browsers") or {}).items():
+        for p, res in profs.items():
+            c = res.get("cleared") or {}
+            if c.get("last_cleared_utc"):
+                ev.append(Event(c["last_cleared_utc"], b, p, "history_cleared", None, None,
+                                "Clear browsing data used; ticked: " + (", ".join(c.get("boxes_ticked") or []) or "unknown")
+                                + (f"; range: {c['time_period']}" if c.get("time_period") is not None else ""),
+                                "Preferences:browser.last_clear_browsing_data_time"))
+            for r in res.get("deleted") or []:
+                if r.get("last_visit_utc"):
+                    ev.append(Event(r["last_visit_utc"], b, p, "deleted_visit", r["url"], r.get("title"),
+                                    f"row deleted from History, recovered from {r['where']}; "
+                                    f"visit_count={r.get('visit_count')} typed_count={r.get('typed_count')} "
+                                    f"(time = last visit)", "History:deleted rows (carved)"))
+    return ev
+
+
 def build_timeline(case: Case) -> list[dict]:
     events: list[Event] = []
     for browser, dirs in working_profiles(case).items():
         for prof in dirs:
             events += profile_events(browser, prof)
+    events += deleted_history_events(case)
     events = [e for e in events if e.utc]
     events.sort(key=lambda e: e.utc)
     rows = [asdict(e) for e in events]

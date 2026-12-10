@@ -119,8 +119,8 @@ def test_report_shows_ai_chat_and_keywords(case):
     analyze(case)
     search_profiles(case, ["NTFS stores deleted"])
     html = render(case).read_text(encoding="utf-8")
-    assert "7. AI chatbot activity" in html and "NTFS deleted files explained" in html
-    assert "8. Keyword search" in html and "leveldb (decompressed)" in html
+    assert "8. AI chatbot activity" in html and "NTFS deleted files explained" in html
+    assert "9. Keyword search" in html and "leveldb (decompressed)" in html
 
 
 @pytest.mark.parametrize("path,cid", [

@@ -33,7 +33,8 @@ CARD_ICONS = {'AI chatbot use': '🤖',
     'Words searched for by the examiner': '🔎',
     'Computer memory (RAM)': '🧠',
     'Deleted browser files (disk image)': '💽',
-    'Saved passwords': '🔑'}
+    'Saved passwords': '🔑',
+    'Deleted or cleared history': '🗑️'}
 
 _PROMPT_RE = re.compile(r'"prompt"\s*:\s*"((?:[^"\\]|\\.){5,400})')
 
@@ -192,6 +193,31 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
             + (f"; {_plural(typed, 'address', 'addresses')} typed in by hand" if typed else "") + "."
             + (" Most visited: " + ", ".join(f"{h} ({n})" for h, n in top) + "." if top else "")})
     cards.append({"title": "Websites visited", "ref": "#timeline", "items": items})
+
+    # --- deleted / cleared history -----------------------------------------------------------
+    dh = (d.get("deleted_history") or {}).get("browsers") or {}
+    if dh:
+        items = []
+        for b in browsers:
+            for prof, r in (dh.get(b) or {}).items():
+                who = _bname(b) + (f" ({prof})" if len(dh.get(b) or {}) > 1 else "")
+                c = r.get("cleared") or {}
+                if c.get("last_cleared_utc"):
+                    ticked = ", ".join(c.get("boxes_ticked") or [])
+                    items.append({"browser": b, "text": f"{who}: \"Clear browsing data\" was last used on "
+                                  f"{when(c['last_cleared_utc'])}" + (f" (ticked: {ticked}" + (f", range: {c['time_period']}" if c.get("time_period") is not None else "") + ")" if ticked else "") + "."})
+                dl = r.get("deleted") or []
+                if dl:
+                    timed = [x for x in dl if x.get("last_visit_utc")]
+                    top = Counter(h for x in dl if (h := _host(x.get("url")))).most_common(3)
+                    items.append({"browser": b, "text": f"{who}: {_plural(len(dl), 'deleted history entry', 'deleted history entries')} "
+                                  f"recovered from the History file" + (f", {len(timed)} with the page title and last visit time" if timed else "")
+                                  + (" (e.g. " + ", ".join(h for h, _ in top) + ")" if top else "") + "."})
+                elif not c.get("last_cleared_utc"):
+                    items.append({"browser": b, "text": f"{who}: no sign of deleted or cleared history."})
+        items.append({"text": "Recovered entries are pages that were in the history and later removed. Nothing found does "
+                              "not prove nothing was deleted: the space may already have been reused."})
+        cards.append({"title": "Deleted or cleared history", "ref": "#deleted", "items": items})
 
     # --- downloads ---------------------------------------------------------------------------
     downloads = [e for e in timeline if e.get("event") == "download"]

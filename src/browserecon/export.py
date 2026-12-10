@@ -103,6 +103,15 @@ def build_tables(case: Case) -> list[Table]:
             sel = [r for r in rows if r[ev] in kinds]
             if sel:
                 tables.append(Table(name, path, cols, sel, about))
+    tables.append(_from_csv("Deleted history", "02_browsing/deleted_history.csv", out / "analysis" / "deleted_history.csv",
+                            "History entries recovered from deleted space of the History database (not in the live table)."))
+    dh = (d.get("deleted_history") or {}).get("browsers") or {}
+    tables.append(_dicts("History cleared", "02_browsing/history_cleared.csv", [
+        {"browser": b, "profile": p, "last_clear_browsing_data_utc": r["cleared"].get("last_cleared_utc"),
+         "boxes_ticked": ", ".join(r["cleared"].get("boxes_ticked") or []), "time_range": r["cleared"].get("time_period"),
+         "deleted_urls_recovered": len(r["deleted"]), "older_copies_of_live_rows": r["older_copies_of_live_rows"]}
+        for b, profs in dh.items() for p, r in profs.items()],
+        "When 'Clear browsing data' was last used, and how many deleted History entries were recovered."))
     exts = [{"browser": b, "profile": prof, **e} for b, profs in (comp.get("extensions") or {}).items()
             for prof, items in profs.items() for e in items]
     tables.append(_dicts("Extensions", "02_browsing/extensions.csv", exts,

@@ -76,6 +76,7 @@ def gather(case: Case, timeline_limit: int = 3000) -> dict:
         "hindsight": _json(case.root / "output" / "hindsight" / "hindsight_results.json"),
         "memory": _json(case.root / "output" / "memory" / "memory_summary.json"),
         "disk": _json(case.root / "output" / "disk" / "disk_summary.json"),
+        "deleted_history": _json(case.root / "output" / "analysis" / "deleted_history.json"),
         "image_acq": _json(case.root / "output" / "disk" / "image_acquisition.json"),
         "custody": entries,
         "chain_ok": chain_ok,

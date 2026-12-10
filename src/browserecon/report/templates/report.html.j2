@@ -131,7 +131,7 @@ The data behind this report is exported to the case's <code>export</code> folder
 <div id="full-report">
 <nav>
   <a href="#case">Case</a><a href="#soundness">Soundness</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
-  <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#aichat">AI chat</a><a href="#keywords">Keywords</a><a href="#hindsight">Hindsight</a>
+  <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#deleted">Deleted history</a><a href="#aichat">AI chat</a><a href="#keywords">Keywords</a><a href="#hindsight">Hindsight</a>
   <a href="#memory">Memory</a><a href="#disk">Disk</a><a href="#custody">Chain of custody</a>
 </nav>
 <main>
@@ -281,7 +281,24 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 </table>
 {% else %}<p><span class="pill na">No events</span></p>{% endif %}
 
-<h2 id="aichat">7. AI chatbot activity</h2>
+<h2 id="deleted">7. Deleted and cleared history</h2>
+{% if deleted_history and deleted_history.browsers %}
+<p class="note">Rows deleted from the History database stay on disk until SQLite reuses the space. BrowseRecon reads the evidence copy of History (and History-journal / -wal if present) byte by byte, looks only in space that holds no live rows (free pages, unused space in pages, deleted cells), and lists every web address found there that is <b>not</b> in the live <code>urls</code> table. Where the row's layout survived, its title, visit count and last visit time are recovered too. Addresses that are still in the live table (older copies of rows that changed) are counted but not listed. "Last cleared" is <code>browser.last_clear_browsing_data_time</code> in Preferences, written when "Clear browsing data" is used.</p>
+<table><tr><th>Browser</th><th>Profile</th><th>Last "Clear browsing data"</th><th>What was ticked</th><th class="num">Deleted URLs recovered</th><th class="num">with title + time</th><th class="num">Older copies of live rows</th><th>Files read (unused bytes not zero)</th></tr>
+{% for b, profs in deleted_history.browsers.items() %}{% for p, r in profs.items() %}
+<tr><td class="{{ b }}">{{ b }}</td><td>{{ p }}</td>
+<td>{% if r.cleared.last_cleared_utc %}<span class="pill warn">{{ r.cleared.last_cleared_utc }}</span>{% else %}<span class="note">never recorded</span>{% endif %}</td>
+<td>{{ r.cleared.boxes_ticked|join(", ") if r.cleared.boxes_ticked else "–" }}{% if r.cleared.time_period is not none %} ({{ r.cleared.time_period }}){% endif %}</td>
+<td class="num">{{ r.deleted|length }}</td><td class="num">{{ r.deleted|selectattr("last_visit_utc")|list|length }}</td><td class="num">{{ r.older_copies_of_live_rows }}</td>
+<td class="note">{% for f in r.scanned %}{{ f.file }} {{ "{:,}".format(f.bytes) }} B{% if f.unused_bytes is defined %} ({{ "{:,}".format(f.nonzero_unused_bytes) }} of {{ "{:,}".format(f.unused_bytes) }} unused bytes not zero){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>
+{% endfor %}{% endfor %}</table>
+{% set rows = [] %}{% for b, profs in deleted_history.browsers.items() %}{% for p, r in profs.items() %}{% for x in r.deleted %}{% set _ = rows.append((b, p, x)) %}{% endfor %}{% endfor %}{% endfor %}
+{% if rows %}<table><tr><th>Browser</th><th>Profile</th><th>Last visit (UTC)</th><th>URL</th><th>Title</th><th class="num">Visits</th><th class="num">Typed</th><th>Found in</th></tr>
+{% for b, p, x in rows[:500] %}<tr><td class="{{ b }}">{{ b }}</td><td>{{ p }}</td><td class="mono nowrap">{{ x.last_visit_utc or "–" }}</td><td class="mono">{{ x.url }}</td><td>{{ x.title or "" }}</td><td class="num">{{ x.visit_count|fmtnum }}</td><td class="num">{{ x.typed_count|fmtnum }}</td><td class="note">{{ x.where }}</td></tr>{% endfor %}
+</table>{% if rows|length > 500 %}<p class="note">First 500 of {{ rows|length }} shown; all are in output/analysis/deleted_history.csv.</p>{% endif %}{% endif %}
+{% else %}<p><span class="pill na">Not run</span> Run browserecon compare to check for deleted history.</p>{% endif %}
+
+<h2 id="aichat">8. AI chatbot activity</h2>
 <p class="note">Visits, conversation IDs and titles (History), session cookies (names only), and what the sites saved in
 Local Storage, Session Storage and IndexedDB, for ChatGPT, Gemini, Claude, Copilot, Perplexity and DeepSeek.
 Edge also saves text typed into fields on these sites (Web Data, <code>autofill_edge_field_values</code>), which can hold
@@ -316,7 +333,7 @@ search (section 8) are where typed prompts can turn up.</p>
 </details>{% endfor %}
 {% else %}<p><span class="pill na">Not run</span> Run <code>browserecon aichat</code>.</p>{% endif %}
 
-<h2 id="keywords">8. Keyword search</h2>
+<h2 id="keywords">9. Keyword search</h2>
 {% if keywords or (memory and memory.keywords) %}
 {% if keywords %}<p>Profile copies: keywords {% for k, n in keywords.total_matches.items() %}<code>{{ k }}</code> ({{ n }} match{{ "es" if n != 1 }}){% if not loop.last %}, {% endif %}{% endfor %}.
 <span class="note">Raw scan of every file plus decoded (decompressed) LevelDB records. Full list: output/analysis/keyword_hits.csv.</span></p>
@@ -329,7 +346,7 @@ search (section 8) are where typed prompts can turn up.</p>
 {% for h in memory.keywords.hits[:200] %}<tr><td class="{{ h.browser }}">{{ h.browser }}</td><td>{{ h.pid }}</td><td>{{ h.keyword }}</td><td>{{ h.encoding }}</td><td class="mono">{{ h.context }}</td></tr>{% endfor %}</table>{% endif %}{% endif %}
 {% else %}<p><span class="pill na">Not run</span> Optional: <code>browserecon search --keyword "..."</code> and <code>browserecon memory --keyword "..."</code>.</p>{% endif %}
 
-<h2 id="hindsight">9. Hindsight</h2>
+<h2 id="hindsight">10. Hindsight</h2>
 {% if hindsight and hindsight.status == "ran" %}
 <p>Hindsight {{ hindsight.version or "" }} was run on each working copy. Its full output (SQLite) is in <code>output/hindsight/</code>.</p>
 <table><tr><th>Profile</th><th>Status</th><th>Output SHA-256</th><th>Records by type</th></tr>
@@ -340,7 +357,7 @@ search (section 8) are where typed prompts can turn up.</p>
 {% endfor %}</table>
 {% else %}<p><span class="pill na">Not run</span> {{ hindsight.reason if hindsight else "Run browserecon parse." }}</p>{% endif %}
 
-<h2 id="memory">10. Memory analysis (Volatility 3)</h2>
+<h2 id="memory">11. Memory analysis (Volatility 3)</h2>
 {% if memory and memory.status == "ran" %}
 <div class="kv"><div>Image</div><div class="mono">{{ memory.image }}</div><div>SHA-256</div><div class="mono">{{ memory.image_sha256 }}</div>
 <div>Volatility 3</div><div>{{ memory.version or "–" }}</div>
@@ -356,7 +373,7 @@ short, so a process found only by psscan is still examined. Processes that had a
 <p class="note">Counts are every distinct URL found in the process memory, not pages visited: most are addresses the browser and sites use internally. They can include URLs from Incognito / InPrivate windows, which are never written to disk. Full list: output/memory/memory_urls.csv.</p>
 {% else %}<p><span class="pill na">Not run</span> {{ memory.reason if memory else "Optional: browserecon memory --image <file>" }}</p>{% endif %}
 
-<h2 id="disk">11. Disk image analysis (The Sleuth Kit)</h2>
+<h2 id="disk">12. Disk image analysis (The Sleuth Kit)</h2>
 {% if image_acq %}<h3>Image acquisition (browserecon image)</h3>
 <div class="kv"><div>Source</div><div class="mono">{{ image_acq.source }}{% if image_acq.vss %} (via Volume Shadow Copy {{ image_acq.read_from }}){% endif %}</div>
 <div>Format</div><div>{{ image_acq.format }}{% if image_acq.format == "e01" %} (ewfacquire){% endif %}</div>
@@ -384,7 +401,7 @@ short, so a process found only by psscan is still examined. Processes that had a
 <p class="note">On Windows NTFS, file slack is often zero-filled when files are written (observed on Windows 11 in the lab test), so remnants of deleted browser data are usually found in unallocated clusters rather than in slack. URL lists: output/disk/*_urls_o*.csv.</p>
 {% else %}<p><span class="pill na">Not run</span> {{ disk.reason if disk else "Optional: browserecon disk --image <file>" }}</p>{% endif %}
 
-<h2 id="custody">12. Chain of custody</h2>
+<h2 id="custody">13. Chain of custody</h2>
 <p>{% if chain_ok %}<span class="pill ok">Hash chain verified</span>{% else %}<span class="pill bad">Hash chain broken</span>
   {% for p in chain_problems %}<br><span class="note">{{ p }}</span>{% endfor %}{% endif %}
   {{ custody|length }} entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>

@@ -187,6 +187,28 @@ browserecon memory --case D:\cases\C001 --image mem.raw --keyword "words from a 
 * Output: `output/analysis/ai_chat.json`, `ai_conversations.csv`, `ai_typed_text.csv`, `keyword_hits.csv`,
   `output/memory/memory_keyword_hits.csv`; report sections 7 and 8. `run-all` accepts `--keyword` too.
 
+## Deleted and cleared history
+
+`browserecon compare` (and `run-all`) also looks for history that was removed:
+
+* **When "Clear browsing data" was last used.** Chrome and Edge write the time to
+  `browser.last_clear_browsing_data_time` in the profile's `Preferences`, together with the boxes
+  that are ticked in that dialog and the time range. The report shows it, and it is a
+  `history_cleared` event in the timeline.
+* **Deleted rows of the History database.** SQLite leaves a deleted row's bytes in place until the
+  space is reused. BrowseRecon reads the evidence copy of `History` (plus `History-journal` /
+  `History-wal` if they were acquired) byte by byte, without opening it in SQLite, and looks only
+  in space that holds no live rows: free pages, the unused gap in each page, and deleted cells.
+  Every web address found there that is **not** in the live `urls` table is listed as deleted.
+  Where the row layout survived, the page title, visit count, typed count and last visit time are
+  recovered too, and the entry is added to the timeline as `deleted_visit` (time = last visit).
+  Addresses still in the live table (older copies of rows that changed) are only counted.
+
+Results: report section 7, a "Deleted or cleared history" card in the Findings tab,
+`output/analysis/deleted_history.{json,csv}`, and the export. Finding nothing does not prove
+nothing was deleted: SQLite may already have reused the space. Deleted whole files (a deleted
+History file) need a disk image: see `browserecon disk`.
+
 ## Forensic soundness
 
 Section 2 of the report (and `output/analysis/soundness.json`) lists the criteria the tool is built
@@ -269,7 +291,7 @@ source is opened read-only, SHA-256 and MD5 are computed while reading, unreadab
 written as zeros and listed, and the finished image is hashed again and must match. It refuses to
 overwrite a file, to write onto the volume being imaged, or to start without enough free space.
 The image is set read-only and gets a `<image>.json` sidecar; the details go into the chain of
-custody (`image.start`, `image.done`), `output/disk/image_acquisition.json`, report section 11 and
+custody (`image.start`, `image.done`), `output/disk/image_acquisition.json`, report section 12 and
 the export. `--vss` images a Volume Shadow Copy of a live volume (a frozen snapshot) and deletes the
 copy afterwards. `--analyse` runs the `disk` step on the new image.
 
@@ -295,10 +317,10 @@ pip install -e .[dev]
 pytest
 ```
 
-82 tests using synthetic profiles built with real Chromium table names (no personal data).
+86 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
-report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), and Hindsight / Volatility / TSK with their subprocess calls mocked. One test
+report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), deleted-row carving of History, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test
 runs the real Sleuth Kit on a small FAT image if `fls`, `icat` and mtools are installed.
 
 Manual end-to-end check on a Windows VM: install both browsers, browse a few known sites in each

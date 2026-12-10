@@ -82,7 +82,9 @@ def cmd_compare(args, case: Case | None = None) -> int:
     from .compare import build_comparison, format_table
     from .timeline import build_timeline
     case = case or _case(args)
+    from . import deleted_history
     result = build_comparison(case)
+    dh = deleted_history.run(case)
     events = build_timeline(case)
     print(format_table(result))
     print("\nExtensions (built in vs added):")
@@ -96,6 +98,13 @@ def cmd_compare(args, case: Case | None = None) -> int:
                 if e["added"]:
                     print(f"    ADDED  {e['name'] or '?'}  [{e['category']}] {e['id']} "
                           f"installed {e['install_time_utc'] or '?'}")
+    print("\nDeleted history:")
+    for b, profs in dh["browsers"].items():
+        for prof, r in profs.items():
+            c = r["cleared"].get("last_cleared_utc")
+            print(f"  {b}/{prof}: {len(r['deleted'])} deleted URLs recovered from History"
+                  f" ({sum(1 for x in r['deleted'] if x.get('last_visit_utc'))} with title and time); "
+                  f"last cleared: {c or 'never recorded'}")
     print(f"\nTimeline: {len(events)} events -> output/analysis/timeline.csv")
     return 0
 
