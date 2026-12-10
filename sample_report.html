@@ -97,10 +97,10 @@
 <body>
 <header>
   <h1>BrowseRecon: <span class="bico c"></span>Chrome vs <span class="bico e"></span>Edge comparative analysis of browser evidence</h1>
-  <p>Case <b>SAMPLE-001</b> · Examiner Demo Examiner · Report generated 2026-12-10T18:20:52.233Z (UTC) · BrowseRecon 0.1.0</p>
+  <p>Case <b>SAMPLE-001</b> · Examiner Sample Examiner · Report generated 2026-12-10T19:33:57.110Z (UTC) · BrowseRecon 0.1.0</p>
   <div class="exportbar"><span>Export:</span>
-    <a class="btn" href="../export/SAMPLE-001_export.xlsx" download title="One workbook, one tab per topic">📊 Excel workbook</a>
-    <a class="btn" href="../export/SAMPLE-001_export.zip" download title="The same tables as CSV files in topic folders">🗂️ CSV files (ZIP)</a>
+    <a class="btn" href="sample_export/SAMPLE-001_export.xlsx" download title="One workbook, one tab per topic">📊 Excel workbook</a>
+    <a class="btn" href="sample_export/SAMPLE-001_export.zip" download title="The same tables as CSV files in topic folders">🗂️ CSV files (ZIP)</a>
     <button class="btn" type="button" onclick="window.print()" title="Print, or choose Save as PDF">🖨️ Print / Save as PDF</button>
     <button class="btn" type="button" id="dlFindings" title="The Findings tab as a text file">📝 Findings as text</button>
   </div>
@@ -123,7 +123,7 @@ The data behind this report is exported to the case's <code>export</code> folder
 
 <div class="fcard">
   <h3><span><span class="ico">🤖</span>AI chatbot use</span> <a href="#aichat" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
-  <ul><li class="">No use of ChatGPT, Gemini, Claude, Copilot, Perplexity or DeepSeek was found.</li></ul>
+  <ul><li class="chrome-i">SYNTHETIC DEMO DATA (made-up memory image, not a real capture): A chatbot prompt sent from Chrome was found in the computer&#39;s memory (RAM):<blockquote>List five browser artifacts for an investigation (synthetic demo prompt)</blockquote></li><li class="chrome-i">SYNTHETIC DEMO DATA (made-up memory image, not a real capture): A chatbot prompt sent from Chrome was found in the computer&#39;s memory (RAM):<blockquote>Explain how NTFS stores deleted files (synthetic demo prompt)</blockquote></li><li class="edge-i">SYNTHETIC DEMO DATA (made-up memory image, not a real capture): A chatbot prompt sent from Edge was found in the computer&#39;s memory (RAM):<blockquote>What is a Volume Shadow Copy? (synthetic demo prompt)</blockquote></li></ul>
 </div>
 
 <div class="fcard">
@@ -134,6 +134,11 @@ The data behind this report is exported to the case's <code>export</code> folder
 <div class="fcard">
   <h3><span><span class="ico">🌐</span>Websites visited</span> <a href="#timeline" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
   <ul><li class="chrome-i">Chrome: 17 page visits between 20 Nov 2026, 09:10 UTC and 20 Nov 2026, 10:22 UTC; 8 addresses typed in by hand. Most visited: chrome-site2.example (3), chrome-site5.example (3), chrome-site8.example (3), chrome-site1.example (2), chrome-site4.example (2).</li><li class="edge-i">Edge: 11 page visits between 20 Nov 2026, 09:55 UTC and 20 Nov 2026, 10:37 UTC; 5 addresses typed in by hand. Most visited: edge-site2.example (3), edge-site5.example (3), edge-site1.example (2), edge-site4.example (2), edge-site3.example (1).</li></ul>
+</div>
+
+<div class="fcard">
+  <h3><span><span class="ico">🗑️</span>Deleted or cleared history</span> <a href="#deleted" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="chrome-i">Chrome: no deleted history entries could be recovered. The free space inside its History file is wiped (22,145 of 22,145 unused bytes are zero), so removed entries can only turn up elsewhere: in unallocated disk space (disk step) or in memory.</li><li class="edge-i">Edge: no deleted history entries could be recovered. The free space inside its History file is wiped (22,785 of 22,785 unused bytes are zero), so removed entries can only turn up elsewhere: in unallocated disk space (disk step) or in memory.</li><li class="">&#34;search term&#34; can still be found in: Chrome: not found; Edge: not found.</li><li class="">&#34;synthetic demo prompt&#34; can still be found in: Chrome: memory; Edge: memory.</li><li class="">&#34;demo-incognito&#34; can still be found in: Chrome: memory; Edge: memory.</li><li class="">Recovered entries are pages that were in the history and later removed. Nothing found does not prove nothing was deleted: the space may already have been reused.</li></ul>
 </div>
 
 <div class="fcard">
@@ -148,7 +153,12 @@ The data behind this report is exported to the case's <code>export</code> folder
 
 <div class="fcard">
   <h3><span><span class="ico">🔎</span>Words searched for by the examiner</span> <a href="#keywords" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
-  <ul><li class="">“search term” was found 4 times in the saved browser files: Chrome browsing history; Edge browsing history.</li></ul>
+  <ul><li class="">“search term” was found 4 times in the saved browser files: Chrome browsing history; Edge browsing history.</li><li class="chrome-i">SYNTHETIC DEMO DATA: In Chrome&#39;s memory (RAM): “synthetic demo prompt” 6 times, “demo-incognito” 3 times.</li><li class="edge-i">SYNTHETIC DEMO DATA: In Edge&#39;s memory (RAM): “synthetic demo prompt” 3 times, “demo-incognito” 3 times.</li></ul>
+</div>
+
+<div class="fcard">
+  <h3><span><span class="ico">🧪</span>Computer memory (RAM) - SYNTHETIC DEMO</span> <a href="#memory" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="">SYNTHETIC DEMO DATA: this memory image was made up by BrowseRecon (browserecon memory --demo) to show how the memory step works. It is not a capture of this computer and proves nothing about this case.</li><li class="chrome-i">Chrome: 5 different web addresses appear in its memory (most common: chatgpt.com, www.google.com, en.wikipedia.org).</li><li class="edge-i">Edge: 4 different web addresses appear in its memory (most common: www.bing.com, copilot.microsoft.com, learn.microsoft.com).</li><li class="">These are not all pages that were visited: most are addresses the browser and websites use internally (scripts, settings, standards). Memory can also hold private-window (Incognito / InPrivate) browsing, which is never saved to disk, so the full list is worth checking for sites that are missing from the history.</li></ul>
 </div>
 
 <div class="fcard">
@@ -161,7 +171,7 @@ The data behind this report is exported to the case's <code>export</code> folder
 <div id="full-report">
 <nav>
   <a href="#case">Case</a><a href="#soundness">Soundness</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
-  <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#aichat">AI chat</a><a href="#keywords">Keywords</a><a href="#hindsight">Hindsight</a>
+  <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#deleted">Deleted history</a><a href="#aichat">AI chat</a><a href="#keywords">Keywords</a><a href="#hindsight">Hindsight</a>
   <a href="#memory">Memory</a><a href="#disk">Disk</a><a href="#custody">Chain of custody</a>
 </nav>
 <main>
@@ -169,13 +179,13 @@ The data behind this report is exported to the case's <code>export</code> folder
 <h2 id="case">1. Case summary</h2>
 <div class="kv">
   <div>Case ID</div><div>SAMPLE-001</div>
-  <div>Examiner</div><div>Demo Examiner</div>
-  <div>Case opened (UTC)</div><div>2026-12-10T18:20:51.488Z</div>
-  <div>Notes</div><div>–</div>
+  <div>Examiner</div><div>Sample Examiner</div>
+  <div>Case opened (UTC)</div><div>2026-12-10T19:33:56.328Z</div>
+  <div>Notes</div><div>SYNTHETIC sample: test profiles, no real data</div>
   <div>Acquisition host</div><div>vm (Linux-6.18.44-fc-v1478-x86_64-with-glibc2.39)</div>
   <div>Python</div><div>3.13.18</div>
   <div>Tool versions</div>
-  <div>jinja2 <code>3.1.6</code> · psutil <code>7.2.2</code> · hindsight <code>20261100</code> · volatility3 <code>2.28.2</code> · sleuthkit <code>The Sleuth Kit ver 4.12.1</code></div>
+  <div>jinja2 <code>3.1.6</code> · psutil <code>7.2.2</code> · hindsight <code>20261100</code> · volatility3 <code>2.28.2</code> · sleuthkit <code>The Sleuth Kit ver 4.12.1</code> · ewfacquire <code>ewfacquire 20140814</code></div>
   <div>Evidence integrity</div>
   <div>
     
@@ -197,8 +207,8 @@ The data behind this report is exported to the case's <code>export</code> folder
   <td><span class="pill ok">pass</span> 41 of 41 copies match the source SHA-256; COPY_MISMATCH: 0; LOCKED_SKIPPED: 0.</td></tr><tr><td>S3</td><td><b>Preserved evidence still matches its acquisition hashes</b></td><td class="note">ISO/IEC 27037 (preservation); NIST SP 800-86 (examination)</td><td>browserecon verify re-hashes evidence/ against the manifest.</td>
   <td><span class="pill ok">pass</span> Re-hashed 41 evidence files: 0 mismatched, 0 missing.</td></tr><tr><td>S4</td><td><b>Evidence is write-protected; analysis runs on a working copy</b></td><td class="note">ACPO Principle 1; ISO/IEC 27037 (preservation)</td><td>evidence/ files are set read-only; Hindsight, counters and the timeline open working/ copies, SQLite with query_only.</td>
   <td><span class="pill ok">pass</span> 41 of 41 evidence files are read-only.</td></tr><tr><td>S5</td><td><b>Every action is recorded in a tamper-evident audit trail</b></td><td class="note">ACPO Principle 3; ISO/IEC 27037 (auditability)</td><td>Append-only JSONL log; each entry holds the SHA-256 of the previous one, the UTC time, the examiner, the command and its output hashes.</td>
-  <td><span class="pill ok">pass</span> 18 custody entries; hash chain intact. Actions logged: acquire, aichat, case, cli, compare, discover, hindsight, manifest, search, timeline, verify, working_copy.</td></tr><tr><td>S6</td><td><b>The responsible examiner is identified for every step</b></td><td class="note">ACPO Principles 2 and 4</td><td>Examiner set at case creation, can be overridden per step, stored in every custody entry.</td>
-  <td><span class="pill ok">pass</span> Examiner(s): Demo Examiner.</td></tr><tr><td>S7</td><td><b>The process can be repeated and reproduced</b></td><td class="note">ISO/IEC 27037 (repeatability, reproducibility); NIST SP 800-86 (reporting)</td><td>Host, OS, Python and tool versions recorded; every command line logged; counts are deterministic SQL/JSON reads of the working copy.</td>
+  <td><span class="pill ok">pass</span> 28 custody entries; hash chain intact. Actions logged: acquire, aichat, case, cli, compare, deleted_history, discover, hindsight, manifest, memory, search, timeline, verify, working_copy.</td></tr><tr><td>S6</td><td><b>The responsible examiner is identified for every step</b></td><td class="note">ACPO Principles 2 and 4</td><td>Examiner set at case creation, can be overridden per step, stored in every custody entry.</td>
+  <td><span class="pill ok">pass</span> Examiner(s): Sample Examiner.</td></tr><tr><td>S7</td><td><b>The process can be repeated and reproduced</b></td><td class="note">ISO/IEC 27037 (repeatability, reproducibility); NIST SP 800-86 (reporting)</td><td>Host, OS, Python and tool versions recorded; every command line logged; counts are deterministic SQL/JSON reads of the working copy.</td>
   <td><span class="pill ok">pass</span> Environment recorded: yes; command lines logged: 3.</td></tr><tr><td>S8</td><td><b>Results are validated against an independent tool</b></td><td class="note">ISO/IEC 27041 (method validation); ISO/IEC 27037 (justifiability)</td><td>Record counts compared with Hindsight run on the same working copies.</td>
   <td><span class="pill warn">warn</span> 4 of 14 artifact counts match Hindsight exactly; differ: chrome Visits / visit counts 17 vs 0; edge Visits / visit counts 11 vs 0; chrome Downloads 3 vs 0; edge Downloads 1 vs 0; chrome Cookies 12 vs 0; edge Cookies 7 vs 0; chrome Cache 8 vs 0; edge Cache 5 vs 0; chrome Autofill 4 vs 0; edge Autofill 2 vs 0.</td></tr><tr><td>S9</td><td><b>Timestamps are normalised and unambiguous</b></td><td class="note">NIST SP 800-86 (analysis); ISO/IEC 27037 (justifiability)</td><td>WebKit, Unix and file times converted to UTC ISO-8601 with &#39;Z&#39;; the raw value stays in the working copy.</td>
   <td><span class="pill na">design</span> All report and CSV times are UTC.</td></tr><tr><td>S10</td><td><b>Collection is proportionate; secrets are not exposed</b></td><td class="note">ISO/IEC 27037 (justifiability)</td><td>Only browser profile folders are copied; passwords, cookie values and cards are counted, never decrypted.</td>
@@ -421,7 +431,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 
 <p class="note">Profiles: <span class="chrome">Chrome</span> demo_Default ·
   <span class="edge">Edge</span> demo_Default. Counts are summed across profiles and
-  come from read-only queries on the working copies.<br>
+  come from read-only queries on the working copies. A count marked <span class="pill warn">partial</span> comes from fewer profiles than were acquired (one could not be read), so it is not compared with the other browser; "–" means not counted, which is not the same as zero.<br>
   Locations are relative to the profile folder: <span class="chrome">Chrome</span> <code>%LOCALAPPDATA%\Google\Chrome\User Data\&lt;Profile&gt;\</code> ·
   <span class="edge">Edge</span> <code>%LOCALAPPDATA%\Microsoft\Edge\User Data\&lt;Profile&gt;\</code>. Differences are highlighted.</p>
 <table>
@@ -892,7 +902,44 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 </table>
 
 
-<h2 id="aichat">7. AI chatbot activity</h2>
+<h2 id="deleted">7. Deleted and cleared history</h2>
+
+<p class="note">Rows deleted from the History database stay on disk until SQLite reuses the space. BrowseRecon reads the evidence copy of History (and History-journal / -wal if present) byte by byte, looks only in space that holds no live rows (free pages, unused space in pages, deleted cells), and lists every web address found there that is <b>not</b> in the live <code>urls</code> table. Where the row's layout survived, its title, visit count and last visit time are recovered too. Addresses that are still in the live table (older copies of rows that changed) are counted but not listed. "Last cleared" is <code>browser.last_clear_browsing_data_time</code> in Preferences, written when "Clear browsing data" is used.</p>
+<table><tr><th>Browser</th><th>Profile</th><th>Last "Clear browsing data"</th><th>What was ticked</th><th class="num">Deleted URLs recovered</th><th class="num">with title + time</th><th class="num">Older copies of live rows</th><th>Files read (unused bytes not zero)</th></tr>
+
+<tr><td class="chrome">chrome</td><td>demo_Default</td>
+<td><span class="note">never recorded</span></td>
+<td>–</td>
+<td class="num">0</td><td class="num">0</td><td class="num">0</td>
+<td class="note">History 24,576 B (0 of 22,145 unused bytes not zero)</td></tr>
+
+<tr><td class="edge">edge</td><td>demo_Default</td>
+<td><span class="note">never recorded</span></td>
+<td>–</td>
+<td class="num">0</td><td class="num">0</td><td class="num">0</td>
+<td class="note">History 24,576 B (0 of 22,785 unused bytes not zero)</td></tr>
+</table>
+
+
+
+
+<h3 id="where-found">Where each searched-for item can still be found</h3>
+<p class="note">For each keyword the examiner searched for (for example a marker placed in test pages that were then deleted): number of matching live History entries, entries recovered from History free space, hits in the other profile files (cookies, cache, LevelDB...), hits in that browser's memory, and, for the disk image, hits in unallocated clusters and file slack plus History rows rebuilt from unallocated space. Disk hits cannot be tied to one browser unless the text itself says which. "–" = that step was not run.</p>
+<table><tr><th rowspan="2">Keyword</th><th colspan="4" class="chrome">chrome</th><th colspan="4" class="edge">edge</th><th colspan="3">Disk image</th></tr>
+<tr><th class="num">Live History</th><th class="num">History free space</th><th class="num">Other profile files</th><th class="num">Memory</th><th class="num">Live History</th><th class="num">History free space</th><th class="num">Other profile files</th><th class="num">Memory</th><th class="num">Unallocated</th><th class="num">Slack</th><th class="num">History rows rebuilt</th></tr>
+<tr><td class="mono">search term</td>
+<td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+<td class="num">–</td><td class="num">–</td>
+<td class="num">–</td></tr><tr><td class="mono">synthetic demo prompt</td>
+<td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">6</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">3</td>
+<td class="num">–</td><td class="num">–</td>
+<td class="num">–</td></tr><tr><td class="mono">demo-incognito</td>
+<td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">3</td>
+<td class="num">–</td><td class="num">–</td>
+<td class="num">–</td></tr>
+</table>
+
+<h2 id="aichat">8. AI chatbot activity</h2>
 <p class="note">Visits, conversation IDs and titles (History), session cookies (names only), and what the sites saved in
 Local Storage, Session Storage and IndexedDB, for ChatGPT, Gemini, Claude, Copilot, Perplexity and DeepSeek.
 Edge also saves text typed into fields on these sites (Web Data, <code>autofill_edge_field_values</code>), which can hold
@@ -910,16 +957,21 @@ search (section 8) are where typed prompts can turn up.</p>
 
 
 
-<h2 id="keywords">8. Keyword search</h2>
+<h2 id="keywords">9. Keyword search</h2>
 
 <p>Profile copies: keywords <code>search term</code> (4 matches).
 <span class="note">Raw scan of every file plus decoded (decompressed) LevelDB records. Full list: output/analysis/keyword_hits.csv.</span></p>
 <table><tr><th>Browser</th><th>File</th><th>Method</th><th>Keyword</th><th>Encoding</th><th>Context</th></tr>
 <tr><td class="chrome">chrome</td><td class="mono">History</td><td>raw</td><td>search term</td><td>utf-8</td><td class="mono">*    11 chrome search termchrome search term</td></tr><tr><td class="edge">edge</td><td class="mono">History</td><td>raw</td><td>search term</td><td>utf-8</td><td class="mono">&amp;    -- edge search termedge search term</td></tr></table>
+<p>Memory image (browser processes): <span class="chrome">chrome</span>
+<code>search term</code> 0, <code>synthetic demo prompt</code> 6, <code>demo-incognito</code> 3; <span class="edge">edge</span>
+<code>search term</code> 0, <code>synthetic demo prompt</code> 3, <code>demo-incognito</code> 3.
+<span class="note">Full list: output/memory/memory_keyword_hits.csv.</span></p>
+<table><tr><th>Browser</th><th>PID</th><th>Keyword</th><th>Encoding</th><th>Context</th></tr>
+<tr><td class="chrome">chrome</td><td>4120</td><td>synthetic demo prompt</td><td>utf-8</td><td class="mono"># ?[)  b  Y2     E y [J,F  .&gt;  ]    _c      9    lo P J[_ɉ   ] n $  {&#34;prompt&#34;:&#34;Explain how NTFS stores deleted files (synthetic demo prompt)&#34;,&#34;model&#34;:&#34;demo&#34;}  v)    C7R ,   z~ei  &gt;    .   8      xl=  TaQ   E Ҵ ~ ˖U JR @ &#34;(    &gt;ʡ ?    U c *ꓨP6  =b;  2</td></tr><tr><td class="chrome">chrome</td><td>4120</td><td>synthetic demo prompt</td><td>utf-8</td><td class="mono">ա  x   $ . 6 ft   ;    D 3    (   r  o   } _&gt;Q    j g Ҝ ¯   U   {&#34;prompt&#34;:&#34;Explain how NTFS stores deleted files (synthetic demo prompt)&#34;,&#34;model&#34;:&#34;demo&#34;}  ~  e  Bl A~  2   $ e=1  Ł    Z vJ i =(       nlu              S u    F     [9  !t #  I Ld k   f .i</td></tr><tr><td class="chrome">chrome</td><td>4120</td><td>synthetic demo prompt</td><td>utf-16le</td><td class="mono">䓏圀ꆿᖢ½ﻯ㍽㭖씀 緋Ö 䳇៱ꨀ쏂ⲋ  ꔢ焳帀ኗ㑫  ᩍ틓退閳셖¿订멲ᘰꐀ 蓔î 礅ꤒ⌀ퟦ桝ï젆尻画 ︓춿^縊⻮븗뤀 䜬Í遜狈뜔⌀ｇ  逾 {&#34;prompt&#34;:&#34;Explain how NTFS stores deleted files (synthetic demo prompt)&#34;,&#34;model&#34;:&#34;demo&#34;} ̈椎䔀ﯴᾴR꼀濺 儀쐭鏶{방獺 脀䠵ꪥ/脶䦱䥾넀  [婺ퟡ敟Ⰰﯬ庣1Ꮧ襊꿪餀롙  껍ꐐ㸬輀斨⨾L䄸驉碹砀鹿፩  ─툖嘀 펪ºホ罴↑︀絯燗Ì 쬑 글菃옐ð઼ ▘뜀㤖  눽䒒萆㰀⼪僴Ç 핧ꀞ ⳑ 4 斩☺쬀</td></tr><tr><td class="chrome">chrome</td><td>4388</td><td>synthetic demo prompt</td><td>utf-8</td><td class="mono">U   Zq       de p v    f  B      w   T: } \     ,    8  {&#34;prompt&#34;:&#34;List five browser artifacts for an investigation (synthetic demo prompt)&#34;}        Ѿpp    2h p  f       X._       %b  ?  S  &gt; 5m    H0d&gt;  &lt; i6   gXA &lt;  &#39;   K( X        z HL  ~ =. Ne   x   5</td></tr><tr><td class="chrome">chrome</td><td>4388</td><td>synthetic demo prompt</td><td>utf-8</td><td class="mono">@      Mٵ ]X   {   J2HU 2;I3     !     =    EP  A  $e  {&#34;prompt&#34;:&#34;List five browser artifacts for an investigation (synthetic demo prompt)&#34;}  ю     ?    `   9     q &#39;         @  @ ^    c   &gt;y  T7 T  ]b  .= }   J$z        E  VI 6  F  K93   P      C 9</td></tr><tr><td class="chrome">chrome</td><td>4388</td><td>synthetic demo prompt</td><td>utf-16le</td><td class="mono">냳똀礬䒃XიƑ荘渀㻽  昴짨䛕숀歧ؚ 럮㖡㻝☀༬೫z䝿수厖戀拘㜤r憭〛ﻵ쬀 埳Á  跂嘀雠ꗅÞꑵ 砜砀豒粀¦椨 {&#34;prompt&#34;:&#34;List five browser artifacts for an investigation (synthetic demo prompt)&#34;} 砩饞7 퇥⩠䔀싢䔸´䩱 槷  疕Ê 餓뉿㐀ⶾﰗ:霙Ī 똀ꃐὀ+ 슷ｓᬀ奿뎦Ì㛰 衔 罜 ×쎻흻 笀랉⍐þ⹋ᆵ멿  ꚞc〒䲱䲑茀褶㨼öꖎ댘揇眀딵 s벖沂ﴕ甀ӎ竲ïጾ⎤  ꛷＄ 僔쭈 가蒅ꖼe嘙侲쿳̀觋綳ÿ౨頍⛅ 飁讂 ቐᙷ軓ᤀ笀努Ú紵</td></tr><tr><td class="chrome">chrome</td><td>4388</td><td>demo-incognito</td><td>utf-8</td><td class="mono">LS    R   b  &lt;8{ 9+c    : &amp;a4  Z7      2 n&lt;  A   C           ];j8               https://private-demo.example.org/demo-incognito-only-page  {    2   7 *j   Flc6   9p   z   {$   !  6&#34;  NNj   ڀ }$  / V     h   1   A    n   ?  \ (  a 8 l &amp;  &amp;-P</td></tr><tr><td class="chrome">chrome</td><td>4388</td><td>demo-incognito</td><td>utf-8</td><td class="mono">&gt; Y   L   &#34;j  v    P  *  |iA`   O  &lt;    D  %  )   M QhT- :   8 w         c %  j    a  https://private-demo.example.org/demo-incognito-only-page    Ep L    &lt;    o&#39;1   Ą ~  z        -f] { ؿ!=    @*    ,     y~ `     i u  F ސ  4 lL b 9  &gt; 9 t\[/5   19 !</td></tr><tr><td class="chrome">chrome</td><td>4388</td><td>demo-incognito</td><td>utf-16le</td><td class="mono">ㅾÅ韛鷀嗗 㚼⠮kꋖ岌끓䴀㉡썞ä뗇쉧蘸縀ꮻ  隹 卿글쌥ꣳR溝摬쾒  ᨨX魯Қꈝ䨀髿暩Î’ⳁ㹞관妉魢 ﮵ꁢന ᴌ⯁Wť㹖꾹搀ꔛ厨&#34;⩥Ҡ嫕砀ಓᐤY쮪釔埲㤀庬噦s ⪭⼦픀났ꨀ  https://private-demo.example.org/demo-incognito-only-page 똀嘦鬬·祍挀쪕됀案縟9鼣䗟⢣ࠀ㣬 7嘋焓 대 啎 刦 鳶Ԁ챾Ɓ  ᝳ퇩㔀堽 !ܱ밖씵✀篡ᣕI췰렧 縀쇄ᵸO輵瑴傼ꘀ初휉D褉企쯡簀띎㑜b둉 堙က굚澛k㣲 砧꼀팊䙁9 ꡀ攒吀㸛䖇¯걕䋠쑪⬀ 럻Î 蓰瘝鴀ӷ痝 囮휡  㬙镨5</td></tr><tr><td class="edge">edge</td><td>5344</td><td>synthetic demo prompt</td><td>utf-8</td><td class="mono">ԃ AR K   C 7 &#39;   ϸ: C  \ h5  { A    yS ?    X5.  d L)@    ]       f       {&#34;prompt&#34;:&#34;What is a Volume Shadow Copy? (synthetic demo prompt)&#34;}     ^  -     }ƤO     D %    5ɤ: ) Z X&#34; {K r   8V @q DI욽  &lt; )     &lt;  S    i `  OV  b  -  T       Ϧ ݻO      P</td></tr><tr><td class="edge">edge</td><td>5344</td><td>synthetic demo prompt</td><td>utf-8</td><td class="mono">$    # @  n9  c      e;   B  w G. X    + b      +   h t        ,  j c&amp;   ܷ  {&#34;prompt&#34;:&#34;What is a Volume Shadow Copy? (synthetic demo prompt)&#34;}         `  [ 4        `  q     -  C  m      z     @    O &#39;        @  Hi{&amp;|         E E   L      [  k     N Rm G   i</td></tr><tr><td class="edge">edge</td><td>5344</td><td>synthetic demo prompt</td><td>utf-16le</td><td class="mono">鈍 £ 躡覉攀汾좚ý굩뗣䩼쬀    ꔹ 찀튍맜uʀ 뭈ⴀ㍠ LဒⓇ瞄저쒇ɶ 䈜 閰䄀㸡ᮻ#｢壡ҭഀ踝ؐ 鹡働ꖤԀ臽纼 퓫牳 봀ꏧ듵¿츛࿃盁蔀斨赜½큞Ӂ瀒欀 {&#34;prompt&#34;:&#34;What is a Volume Shadow Copy? (synthetic demo prompt)&#34;} 㚵鈀】惔°䎊⟃ 관༁Ⰳl灬蘱婐樀巆 Z従䓈 謀Ꭸᒹ 攓銁栴蘀訰 J烤 坰܀霑凌Y ᱁ꍿ넀傲ር 䯈綢 嘀    妯 䤀㽪噼Ð럮  ᘀ㰴ڷB ଚ䶾쐀챢嚃 㣙鸱ꠖ팀轂噤lꄋ茪嫇᠀䣼쇵k讣〉ꦾ찀가탫 樢鎰受  筆 ﰱ ̎꜀璞腛å繷䑺군팀䢤</td></tr><tr><td class="edge">edge</td><td>5344</td><td>demo-incognito</td><td>utf-8</td><td class="mono">f  n   9 ̐ B U  m  .h;}      )K      _ fj      ^ w s  l     ŅV!*d           3&gt;5   https://inprivate-demo.example.net/demo-incognito-edge-page  d      o  q@  R  8U N      zzbn ,    3 : &#39;   M   ?n    k,, Ge   zs   &gt; D.   FM * r .  I[?   U    cJK     ^</td></tr><tr><td class="edge">edge</td><td>5344</td><td>demo-incognito</td><td>utf-8</td><td class="mono">V gf   a             / p   R      ; g s c   / h   d  EU  O     v     l     ܮ u  https://inprivate-demo.example.net/demo-incognito-edge-page     h &gt;      Y d  2 c    ԛ  7 G        Xk   V JY{  ?  S+&#34; |`    Z  lZ     Z     t  b    l(  ǔ C   ^    &amp;</td></tr><tr><td class="edge">edge</td><td>5344</td><td>demo-incognito</td><td>utf-16le</td><td class="mono">똀\䍛‴瀤케◘瑂Eວꑵ쬠需⹛  벉 쿑嬀﵈  옒委㺬ꔀ巠墈B㝚麗ὲ대铩  撎艤怕 틅䡟t췂칵ꪖ섀龗槻~꾢碰팗꤀꾴缂 輅浢  䃀ៅÝ滛칈澷눀ᗈ秲 伇≲퇅글ᶲ⣒ø呂 ᢵ氀 https://inprivate-demo.example.net/demo-incognito-edge-page  Ȁ换祋 줎 ň␀꫞틕b袣୶⯗蘀픎ꛔ;ﯖ䂷仕ᴀ詝ᛗ&gt;菢敞ᫍ销桟 ~ᣖ휃廚砀㕶ᱶ&amp;戀⺁襧Ⰰ 湄«眉唇큋븀⾊ᗛà놴 狁쬀㪌ꉧ ᮡ췀Ϊ똀⺡ꐎà躢䖷 踀缆챩Òꤢ켘픧輀塚喹m鏨趤 漀겪멊 졓罋촯ﴀᶓ롦|ퟤ㘰裎쬀ꭙ罆m 欓݂퐀ꬦ⡜</td></tr></table>
 
 
-
-<h2 id="hindsight">9. Hindsight</h2>
+<h2 id="hindsight">10. Hindsight</h2>
 
 <p>Hindsight 20261100 was run on each working copy. Its full output (SQLite) is in <code>output/hindsight/</code>.</p>
 <table><tr><th>Profile</th><th>Status</th><th>Output SHA-256</th><th>Records by type</th></tr>
@@ -934,52 +986,92 @@ search (section 8) are where typed prompts can turn up.</p>
 </table>
 
 
-<h2 id="memory">10. Memory analysis (Volatility 3)</h2>
-<p><span class="pill na">Not run</span> Optional: browserecon memory --image &lt;file&gt;</p>
+<h2 id="memory">11. Memory analysis (Volatility 3) - SYNTHETIC DEMO</h2>
+<div class="verdict bad"><b>SYNTHETIC DEMO DATA - not a real memory capture.</b> This image was generated by <code>browserecon memory --demo</code> to show the memory step in seconds. Volatility was not run on it: its built-in process table stands in for pslist/psscan and its data blocks for the process dumps. Everything below it (URL and keyword scanning, counts, CSVs) is the real code path, but the results say nothing about this computer.</div>
 
-<h2 id="disk">11. Disk image analysis (The Sleuth Kit)</h2>
+<div class="kv"><div>Image</div><div class="mono">/tmp/sample/cases/SAMPLE-001/demo/SYNTHETIC_DEMO_memory.img</div><div>SHA-256</div><div class="mono">333ac9ac0fb4e46960bfd1630da319e30a340449de65660fe13c4562b4d75f21</div>
+<div>Volatility 3</div><div>not used (synthetic demo image)</div>
+<div>Dumped with</div><div class="mono">synthetic</div></div>
+<p class="note">Processes come from <code>windows.pslist</code> (the kernel's list of running processes) merged with
+<code>windows.psscan</code> (a scan of memory for process structures). On a capture from a running system the list can be cut
+short, so a process found only by psscan is still examined. Processes that had already exited are listed but not dumped.</p>
+<table><tr><th>PID</th><th>Process</th><th>Created</th><th>Exited</th><th>Found by</th><th>Status</th><th class="num">Unique URLs</th></tr>
+<tr class=""><td>4120</td><td class="chrome">chrome.exe</td><td>2026-12-10T09:00:01+00:00</td>
+<td></td><td>pslist, psscan</td><td>ok</td><td class="num">3</td></tr><tr class=""><td>4388</td><td class="chrome">chrome.exe</td><td>2026-12-10T09:00:03+00:00</td>
+<td></td><td>pslist, psscan</td><td>ok</td><td class="num">2</td></tr><tr class=""><td>5200</td><td class="edge">msedge.exe</td><td>2026-12-10T09:10:00+00:00</td>
+<td></td><td>pslist, psscan</td><td>ok</td><td class="num">3</td></tr><tr class="muted"><td>4720</td><td class="chrome">chrome.exe</td><td>2026-12-10T09:05:00+00:00</td>
+<td>2026-12-10T09:20:00+00:00</td><td>psscan</td><td>exited</td><td class="num">–</td></tr><tr class=""><td>5344</td><td class="edge">msedge.exe</td><td>2026-12-10T09:10:02+00:00</td>
+<td></td><td>psscan</td><td>ok</td><td class="num">1</td></tr></table>
+<div class="cards"><div class="card"><span class="chrome">Chrome</span><b>5</b>unique URLs in RAM
+  <div class="note">chatgpt.com (6)<br>www.google.com (3)<br>en.wikipedia.org (3)<br>private-demo.example.org (3)<br></div></div><div class="card"><span class="edge">Edge</span><b>4</b>unique URLs in RAM
+  <div class="note">www.bing.com (3)<br>copilot.microsoft.com (3)<br>learn.microsoft.com (3)<br>inprivate-demo.example.net (3)<br></div></div></div>
+<p class="note">Counts are every distinct URL found in the process memory, not pages visited: most are addresses the browser and sites use internally. They can include URLs from Incognito / InPrivate windows, which are never written to disk. Full list: output/memory/memory_urls.csv.</p>
+
+
+<h2 id="disk">12. Disk image analysis (The Sleuth Kit)</h2>
+
 <p><span class="pill na">Not run</span> Optional: browserecon disk --image &lt;file&gt;</p>
 
-<h2 id="custody">12. Chain of custody</h2>
+<h2 id="custody">13. Chain of custody</h2>
 <p><span class="pill ok">Hash chain verified</span>
-  18 entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>
+  28 entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>
 <details><summary>Show log</summary>
 <table><tr><th>#</th><th>UTC</th><th>Examiner</th><th>Level</th><th>Action</th><th>Target</th><th>Details</th></tr>
-<tr><td>1</td><td class="mono">2026-12-10T18:20:51.489Z</td><td>Demo Examiner</td>
+<tr><td>1</td><td class="mono">2026-12-10T19:33:56.329Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>case.init</td><td class="mono">/tmp/sample/cases/SAMPLE-001</td><td class="mono">{"notes": ""}</td></tr><tr><td>2</td><td class="mono">2026-12-10T18:20:51.538Z</td><td>Demo Examiner</td>
+  <td>case.init</td><td class="mono">/tmp/sample/cases/SAMPLE-001</td><td class="mono">{"notes": "SYNTHETIC sample: test profiles, no real data"}</td></tr><tr><td>2</td><td class="mono">2026-12-10T19:33:56.385Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>cli.invoke</td><td class="mono"></td><td class="mono">{"argv": ["/usr/local/bin/browserecon", "run-all", "--case-id", "SAMPLE-001", "--examiner", "Demo Examiner", "--case-dir", "/tmp/sample/cases", "--source-root", "/tmp/sample/evidence", "--keyword", "search term"]}</td></tr><tr><td>3</td><td class="mono">2026-12-10T18:20:51.541Z</td><td>Demo Examiner</td>
+  <td>cli.invoke</td><td class="mono"></td><td class="mono">{"argv": ["/home/user/browserecon/src/browserecon/__main__.py", "run-all", "--case-id", "SAMPLE-001", "--examiner", "Sample Examiner", "--case-dir", "/tmp/sample/cases", "--notes", "SYNTHETIC sample: test profiles, no real data", "--source-root", "/tmp/sample/evidence", "--keyword", "search term", "--memory-image", "demo"]}</td></tr><tr><td>3</td><td class="mono">2026-12-10T19:33:56.388Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>discover</td><td class="mono"></td><td class="mono">{"browsers": ["chrome", "edge"], "profiles": ["chrome:/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default", "edge:/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default"], "source_root": "/tmp/sample/evidence"}</td></tr><tr><td>4</td><td class="mono">2026-12-10T18:20:51.541Z</td><td>Demo Examiner</td>
+  <td>discover</td><td class="mono"></td><td class="mono">{"browsers": ["chrome", "edge"], "profiles": ["chrome:/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default", "edge:/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default"], "source_root": "/tmp/sample/evidence"}</td></tr><tr><td>4</td><td class="mono">2026-12-10T19:33:56.389Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>acquire.profile.start</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"browser": "chrome", "display_name": "Person 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>5</td><td class="mono">2026-12-10T18:20:51.544Z</td><td>Demo Examiner</td>
+  <td>acquire.profile.start</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"browser": "chrome", "display_name": "Person 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>5</td><td class="mono">2026-12-10T19:33:56.393Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>acquire.profile.done</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"files": 21, "status_counts": {"OK": 21}}</td></tr><tr><td>6</td><td class="mono">2026-12-10T18:20:51.545Z</td><td>Demo Examiner</td>
+  <td>acquire.profile.done</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"files": 21, "status_counts": {"OK": 21}}</td></tr><tr><td>6</td><td class="mono">2026-12-10T19:33:56.393Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>acquire.profile.start</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"browser": "edge", "display_name": "Profile 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>7</td><td class="mono">2026-12-10T18:20:51.548Z</td><td>Demo Examiner</td>
+  <td>acquire.profile.start</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"browser": "edge", "display_name": "Profile 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>7</td><td class="mono">2026-12-10T19:33:56.396Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>acquire.profile.done</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"files": 20, "status_counts": {"OK": 20}}</td></tr><tr><td>8</td><td class="mono">2026-12-10T18:20:51.549Z</td><td>Demo Examiner</td>
+  <td>acquire.profile.done</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"files": 20, "status_counts": {"OK": 20}}</td></tr><tr><td>8</td><td class="mono">2026-12-10T19:33:56.397Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>manifest.write</td><td class="mono">/tmp/sample/cases/SAMPLE-001/manifests/acquisition_manifest.csv</td><td class="mono">{"rows": 41, "sha256": "b8b577c5ee87f6108f85687fa0c028a729429add3d0d7513006a4cbb1304f233"}</td></tr><tr><td>9</td><td class="mono">2026-12-10T18:20:51.553Z</td><td>Demo Examiner</td>
+  <td>manifest.write</td><td class="mono">/tmp/sample/cases/SAMPLE-001/manifests/acquisition_manifest.csv</td><td class="mono">{"rows": 41, "sha256": "b8b577c5ee87f6108f85687fa0c028a729429add3d0d7513006a4cbb1304f233"}</td></tr><tr><td>9</td><td class="mono">2026-12-10T19:33:56.402Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>working_copy.create</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working</td><td class="mono">{"files": 41}</td></tr><tr><td>10</td><td class="mono">2026-12-10T18:20:51.557Z</td><td>Demo Examiner</td>
+  <td>working_copy.create</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working</td><td class="mono">{"files": 41}</td></tr><tr><td>10</td><td class="mono">2026-12-10T19:33:56.407Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>hindsight.start</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default</td><td class="mono">{"cmd": ["/usr/local/bin/hindsight", "-i", "/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default", "-o", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight", "-f", "sqlite", "-b", "Chrome", "-t", "UTC", "-l", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight.log", "--temp_dir", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/temp"], "version": "20261100"}</td></tr><tr><td>11</td><td class="mono">2026-12-10T18:20:51.868Z</td><td>Demo Examiner</td>
+  <td>hindsight.start</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default</td><td class="mono">{"cmd": ["/usr/local/bin/hindsight", "-i", "/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default", "-o", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight", "-f", "sqlite", "-b", "Chrome", "-t", "UTC", "-l", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight.log", "--temp_dir", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/temp"], "version": "20261100"}</td></tr><tr><td>11</td><td class="mono">2026-12-10T19:33:56.654Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>hindsight.done</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default</td><td class="mono">{"output": "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "98f4b20fb256039af6f20d5797241bbeb1d4fe6e488ae026bb9a3457bf2d87cb", "status": "ok", "summary": {"bookmark": 5, "extension (installed)": 2}}</td></tr><tr><td>12</td><td class="mono">2026-12-10T18:20:51.868Z</td><td>Demo Examiner</td>
+  <td>hindsight.done</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default</td><td class="mono">{"output": "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "98f4b20fb256039af6f20d5797241bbeb1d4fe6e488ae026bb9a3457bf2d87cb", "status": "ok", "summary": {"bookmark": 5, "extension (installed)": 2}}</td></tr><tr><td>12</td><td class="mono">2026-12-10T19:33:56.654Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>hindsight.start</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default</td><td class="mono">{"cmd": ["/usr/local/bin/hindsight", "-i", "/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default", "-o", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight", "-f", "sqlite", "-b", "Edge", "-t", "UTC", "-l", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight.log", "--temp_dir", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/temp"], "version": "20261100"}</td></tr><tr><td>13</td><td class="mono">2026-12-10T18:20:52.161Z</td><td>Demo Examiner</td>
+  <td>hindsight.start</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default</td><td class="mono">{"cmd": ["/usr/local/bin/hindsight", "-i", "/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default", "-o", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight", "-f", "sqlite", "-b", "Edge", "-t", "UTC", "-l", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight.log", "--temp_dir", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/temp"], "version": "20261100"}</td></tr><tr><td>13</td><td class="mono">2026-12-10T19:33:56.887Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>hindsight.done</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default</td><td class="mono">{"output": "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "61e8ded48524d45ba97e03bcbe3678a4001dafa755051bb2f0b7a61e76b5492e", "status": "ok", "summary": {"bookmark": 2, "extension (installed)": 3}}</td></tr><tr><td>14</td><td class="mono">2026-12-10T18:20:52.167Z</td><td>Demo Examiner</td>
+  <td>hindsight.done</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default</td><td class="mono">{"output": "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "61e8ded48524d45ba97e03bcbe3678a4001dafa755051bb2f0b7a61e76b5492e", "status": "ok", "summary": {"bookmark": 2, "extension (installed)": 3}}</td></tr><tr><td>14</td><td class="mono">2026-12-10T19:33:56.892Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>compare</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/comparison.json</td><td class="mono">{"csv_sha256": "b8defd5878f053602905b3bd2bc60101571af3fc1fc7d8e9c3f9947ba52fb986", "json_sha256": "e5fd44a0e6165321990d7400ec44aad403351536f54b5e458d03a3c7121b0cd3", "profiles": {"chrome": ["demo_Default"], "edge": ["demo_Default"]}}</td></tr><tr><td>15</td><td class="mono">2026-12-10T18:20:52.169Z</td><td>Demo Examiner</td>
+  <td>compare</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/comparison.json</td><td class="mono">{"csv_sha256": "753938c0809e203cbdb7bfb0a82f871e767fb0ad6f37e296a6a489f06b6ea4e0", "json_sha256": "1f83c9ac22482bf31cfabbb8fb7816889bf2948712e48d267ce426ecf95e8338", "profiles": {"chrome": ["demo_Default"], "edge": ["demo_Default"]}}</td></tr><tr><td>15</td><td class="mono">2026-12-10T19:33:56.893Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>timeline.build</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/timeline.csv</td><td class="mono">{"events": 71, "sha256": "0e22b1dc4ab256106454bd3681d1395dc7de9ddff7f676ec7b2a89d5e7504438"}</td></tr><tr><td>16</td><td class="mono">2026-12-10T18:20:52.172Z</td><td>Demo Examiner</td>
+  <td>deleted_history</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/deleted_history.json</td><td class="mono">{"csv_sha256": "a5c948b786991dab1cf9e509715363ac4e21eb9170c21ce321f1471d67cb6038", "deleted_urls": {"chrome": 0, "edge": 0}, "last_cleared": {"chrome/demo_Default": null, "edge/demo_Default": null}, "sha256": "7d14556682786dc1a85adfaee488269498942531ffba9cba3ebc24853a3d78c5"}</td></tr><tr><td>16</td><td class="mono">2026-12-10T19:33:56.896Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>aichat</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/ai_chat.json</td><td class="mono">{"csv_sha256": "4819cd42229888640d79b46faca1317e7597d7a29807fb6cf194e93cc475954a", "json_sha256": "94b6d52c0f8d86127f6785a2cd04c1b0edc97cc5103bbed6e0009f9f79b5033d", "summary": {"chrome/demo_Default": {"conversations": 0, "cookies": 0, "indexeddb_records": 0, "local_storage_keys": 0, "services": [], "session_storage_keys": 0, "typed_prompts": 0, "visits": 0}, "edge/demo_Default": {"conversations": 0, "cookies": 0, "indexeddb_records": 0, "local_storage_keys": 0, "services": [], "session_storage_keys": 0, "typed_prompts": 0, "visits": 0}}, "typed_csv_sha256": "8f4b2fc4d79f53ab403bd75eafa957b262f2a9d9309380eb6ecf52fbca06f2e6"}</td></tr><tr><td>17</td><td class="mono">2026-12-10T18:20:52.178Z</td><td>Demo Examiner</td>
+  <td>timeline.build</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/timeline.csv</td><td class="mono">{"events": 71, "sha256": "0e22b1dc4ab256106454bd3681d1395dc7de9ddff7f676ec7b2a89d5e7504438"}</td></tr><tr><td>17</td><td class="mono">2026-12-10T19:33:56.898Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>search.profiles</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/keyword_hits.csv</td><td class="mono">{"csv_sha256": "e156876761f2ed25acf4e9cf40a7b72217abb6ebddcb260a2d2e7050b3c9b6f0", "keywords": ["search term"], "matches": {"search term": 4}}</td></tr><tr><td>18</td><td class="mono">2026-12-10T18:20:52.179Z</td><td>Demo Examiner</td>
+  <td>aichat</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/ai_chat.json</td><td class="mono">{"csv_sha256": "4819cd42229888640d79b46faca1317e7597d7a29807fb6cf194e93cc475954a", "json_sha256": "94b6d52c0f8d86127f6785a2cd04c1b0edc97cc5103bbed6e0009f9f79b5033d", "summary": {"chrome/demo_Default": {"conversations": 0, "cookies": 0, "indexeddb_records": 0, "local_storage_keys": 0, "services": [], "session_storage_keys": 0, "typed_prompts": 0, "visits": 0}, "edge/demo_Default": {"conversations": 0, "cookies": 0, "indexeddb_records": 0, "local_storage_keys": 0, "services": [], "session_storage_keys": 0, "typed_prompts": 0, "visits": 0}}, "typed_csv_sha256": "8f4b2fc4d79f53ab403bd75eafa957b262f2a9d9309380eb6ecf52fbca06f2e6"}</td></tr><tr><td>18</td><td class="mono">2026-12-10T19:33:56.904Z</td><td>Sample Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>search.profiles</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/keyword_hits.csv</td><td class="mono">{"csv_sha256": "e156876761f2ed25acf4e9cf40a7b72217abb6ebddcb260a2d2e7050b3c9b6f0", "keywords": ["search term"], "matches": {"search term": 4}}</td></tr><tr><td>19</td><td class="mono">2026-12-10T19:33:57.004Z</td><td>Sample Examiner</td>
+  <td><span class="pill s-SOURCE_CHANGED">WARN</span></td>
+  <td>memory.synthetic</td><td class="mono">/tmp/sample/cases/SAMPLE-001/demo/SYNTHETIC_DEMO_memory.img</td><td class="mono">{"note": "SYNTHETIC DEMO IMAGE, not a real memory capture: Volatility is not run; the image\u0027s process table stands in for pslist/psscan and its blocks for the process dumps"}</td></tr><tr><td>20</td><td class="mono">2026-12-10T19:33:57.005Z</td><td>Sample Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>memory.image</td><td class="mono">/tmp/sample/cases/SAMPLE-001/demo/SYNTHETIC_DEMO_memory.img</td><td class="mono">{"sha256": "333ac9ac0fb4e46960bfd1630da319e30a340449de65660fe13c4562b4d75f21", "size": 1311636, "volatility3": "2.28.2"}</td></tr><tr><td>21</td><td class="mono">2026-12-10T19:33:57.006Z</td><td>Sample Examiner</td>
+  <td><span class="pill s-SOURCE_CHANGED">WARN</span></td>
+  <td>memory.pslist.missed</td><td class="mono"></td><td class="mono">{"running_pids_found_only_by_psscan": [5344]}</td></tr><tr><td>22</td><td class="mono">2026-12-10T19:33:57.012Z</td><td>Sample Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>memory.dump.scanned</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/memory/dumps/pid.4120.synthetic.dmp</td><td class="mono">{"kept": false, "pid": 4120, "sha256": "15c1554faeb72df5548487e81c2330ba5ad0da5f457a0da568b98e781c8d4b63", "unique_urls": 3}</td></tr><tr><td>23</td><td class="mono">2026-12-10T19:33:57.018Z</td><td>Sample Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>memory.dump.scanned</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/memory/dumps/pid.4388.synthetic.dmp</td><td class="mono">{"kept": false, "pid": 4388, "sha256": "30b9570fb97c1d3c5399c23c99f924fef3032fe8803555591292252b62258ef4", "unique_urls": 2}</td></tr><tr><td>24</td><td class="mono">2026-12-10T19:33:57.024Z</td><td>Sample Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>memory.dump.scanned</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/memory/dumps/pid.5200.synthetic.dmp</td><td class="mono">{"kept": false, "pid": 5200, "sha256": "88d00ce9a9e4ddd638b8ed40387df0489201c9292c7e38e1a1d1b0bd52d310e2", "unique_urls": 3}</td></tr><tr><td>25</td><td class="mono">2026-12-10T19:33:57.029Z</td><td>Sample Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>memory.dump.scanned</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/memory/dumps/pid.5344.synthetic.dmp</td><td class="mono">{"kept": false, "pid": 5344, "sha256": "e10d101d26d7a58922ced301f92959309f1abccbe821f07a8dc4f90b8e9782eb", "unique_urls": 1}</td></tr><tr><td>26</td><td class="mono">2026-12-10T19:33:57.030Z</td><td>Sample Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>memory.keywords</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/memory/memory_keyword_hits.csv</td><td class="mono">{"csv_sha256": "b0dc5f7f0fd25a66c6976ca8b37694709ff9b8c9eb7e25d558be61d5806ad6f4", "keywords": ["search term", "synthetic demo prompt", "demo-incognito"], "matches": {"chrome": {"demo-incognito": 3, "search term": 0, "synthetic demo prompt": 6}, "edge": {"demo-incognito": 3, "search term": 0, "synthetic demo prompt": 3}}}</td></tr><tr><td>27</td><td class="mono">2026-12-10T19:33:57.030Z</td><td>Sample Examiner</td>
+  <td><span class="pill na">INFO</span></td>
+  <td>memory.done</td><td class="mono"></td><td class="mono">{"chrome": 5, "edge": 4}</td></tr><tr><td>28</td><td class="mono">2026-12-10T19:33:57.032Z</td><td>Sample Examiner</td>
   <td><span class="pill na">INFO</span></td>
   <td>verify</td><td class="mono"></td><td class="mono">{"custody_chain_ok": true, "mismatched": 0, "missing": 0, "verified": 41}</td></tr>
 </table></details>

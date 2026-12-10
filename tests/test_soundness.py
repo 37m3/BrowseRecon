@@ -52,3 +52,22 @@ def test_hindsight_cross_check(case, source_tree):
     s8 = next(i for i in res["items"] if i["id"] == "S8")
     assert s8["status"] == "warn" and "edge Visits / visit counts" in s8["evidence"]
     assert any(c["artifact"] == "Bookmarks" and c["match"] for c in res["cross_check"])
+
+
+def test_all_skipped_acquisition_does_not_pass(case):
+    """Regression: a manifest whose only file was LOCKED_SKIPPED must not pass S1-S3 ('All 0 files')."""
+    import csv
+    from browserecon.acquisition import MANIFEST_FIELDS
+    case.manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(case.manifest_path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=MANIFEST_FIELDS)
+        w.writeheader()
+        w.writerow({"browser": "chrome", "profile": "Default", "relative_path": "History",
+                    "source_path": "C:/x/History", "status": "LOCKED_SKIPPED", "error": "locked"})
+    (case.out("analysis") / "verify.json").write_text(json.dumps(
+        {"verified": 0, "mismatched": [], "missing": [], "chain_ok": True}), encoding="utf-8")
+    items = {i["id"]: i for i in assess(case)["items"]}
+    for cid in ("S1", "S2", "S3"):
+        assert items[cid]["status"] != "pass", cid
+        assert "Insufficient evidence: 0 files checked" in items[cid]["evidence"], cid
+    assert "All 0" not in items["S1"]["evidence"]

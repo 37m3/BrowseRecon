@@ -86,3 +86,22 @@ def test_extension_install_in_timeline_and_report(case, source_tree):
     build_comparison(case)
     html = render(case).read_text(encoding="utf-8")
     assert "built in vs added" in html and "user-installed" in html
+
+
+def test_partial_counts_are_flagged(case, source_tree):
+    """One of two Chrome profiles has an unreadable History: total is partial, no difference given."""
+    import shutil
+    from browserecon.acquisition import acquire
+    from browserecon.compare import build_comparison
+    from browserecon.discovery import discover
+    acquire(case, discover(["chrome", "edge"], source_root=str(source_tree)), check_running=False)
+    first = next(p for p in (case.working_dir / "chrome").iterdir() if p.is_dir())
+    bad = first.parent / "demo_Profile 2"
+    shutil.copytree(first, bad)
+    (bad / "History").write_bytes(b"this is not a SQLite database" * 100)
+    rows = {r["artifact"]: r for r in build_comparison(case)["rows"]}
+    v = rows["visits"]
+    assert v["chrome_partial"] is True and v["chrome_coverage"].startswith("1 of 2 profiles counted")
+    assert v["difference"] is None and "partial" in v["difference_note"]
+    assert v["edge_partial"] is False and v["edge_coverage"] == "1 of 1 profiles counted"
+    assert rows["cookies"]["chrome_partial"] is False      # Cookies still readable in both

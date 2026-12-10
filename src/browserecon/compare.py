@@ -14,7 +14,8 @@ from .hashing import sha256_file
 
 BROWSERS = ("chrome", "edge")
 CSV_FIELDS = ["artifact", "label", "format", "chrome_path", "edge_path", "chrome_count",
-              "edge_count", "difference", "count_method", "notes"]
+              "edge_count", "chrome_coverage", "edge_coverage", "partial", "difference",
+              "difference_note", "count_method", "notes"]
 
 
 def working_profiles(case: Case) -> dict[str, list[Path]]:
@@ -48,11 +49,25 @@ def build_comparison(case: Case) -> dict:
             row[f"{b}_path"] = display_path(b, art, used)
             counts = [r["count"] for r in results.values() if r["count"] is not None]
             row[f"{b}_count"] = sum(counts) if counts else None
+            total = len(per_profile[b])
+            failed = [p for p, r in results.items() if r.get("error")]
+            ok = total - len(failed)
+            row[f"{b}_partial"] = bool(failed)
+            row[f"{b}_coverage"] = (f"{ok} of {total} profiles counted" if total else "no profiles") + \
+                (f" ({', '.join(failed)} unreadable)" if failed else "")
             row[f"{b}_profiles"] = {p: {"count": r["count"], "extra": r["extra"],
                                         "exists": r["exists"], "error": r["error"]}
                                     for p, r in results.items()}
         c, e = row["chrome_count"], row["edge_count"]
-        row["difference"] = (e - c) if isinstance(c, int) and isinstance(e, int) else None
+        partial = [b for b in BROWSERS if row.get(f"{b}_partial")]
+        row["partial"] = bool(partial)
+        if partial:
+            row["difference"] = None              # a total from fewer profiles is not comparable
+            row["difference_note"] = ("not compared: " + " and ".join(b.capitalize() for b in partial)
+                                      + " total is partial (" + "; ".join(row[f"{b}_coverage"] for b in partial) + ")")
+        else:
+            row["difference"] = (e - c) if isinstance(c, int) and isinstance(e, int) else None
+            row["difference_note"] = ""
         rows.append(row)
 
     result = {"profiles": {b: [d.name for d in v] for b, v in profiles.items()},
@@ -86,8 +101,8 @@ def format_table(result: dict) -> str:
             rel = f"Chrome: {c_rel} / Edge: {e_rel}"
         else:
             rel = c_rel
-        fmt = lambda v: "-" if v is None else str(v)
-        lines.append([r["label"], rel, fmt(r["chrome_count"]), fmt(r["edge_count"])])
+        fmt = lambda v, b: ("-" if v is None else str(v)) + (" (partial)" if r.get(f"{b}_partial") else "")
+        lines.append([r["label"], rel, fmt(r["chrome_count"], "chrome"), fmt(r["edge_count"], "edge")])
     widths = [max(len(h), *(len(l[i]) for l in lines)) for i, h in enumerate(headers)]
     sep = "-+-".join("-" * w for w in widths)
     def line(cells):

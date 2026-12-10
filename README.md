@@ -343,7 +343,9 @@ Capturing RAM on a lab VM: WinPmem or DumpIt. FTK Imager also works for disks if
 
 ## Tests
 
-`sample_report.html` is a full report built from the synthetic test profiles
+`sample_report.html` (with its Excel / ZIP export in `sample_export/`, which the report's export
+buttons link to) is a full report built from the synthetic test profiles and the SYNTHETIC demo
+memory image (`--memory-image demo`)
 (`python tests/fixtures/make_profiles.py <dir>`, then `run-all --source-root <dir>`). It holds no
 real data. Hindsight cannot parse the minimal synthetic History schema, so soundness check S8 shows
 WARN there; on real profiles (lab VM cases FINAL-001, DEMO-002) all Hindsight cross-checks match.
@@ -353,7 +355,7 @@ pip install -e .[dev]
 pytest
 ```
 
-92 tests using synthetic profiles built with real Chromium table names (no personal data).
+94 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
 report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), deleted-row carving of History, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test

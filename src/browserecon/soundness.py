@@ -87,11 +87,19 @@ def assess(case: Case) -> dict:
     same = sum(1 for r in copied if r["sha256_pre"] and r["sha256_pre"] == r["sha256_post"])
     if not manifest:
         st, ev = "fail", "No acquisition manifest: acquisition not run."
+    elif not copied:
+        st, ev = "warn", (f"Insufficient evidence: 0 files checked. None of the {n:,} files in the manifest "
+                          f"was copied (LOCKED_SKIPPED: {status['LOCKED_SKIPPED']:,}), so no before/after "
+                          "hash comparison was possible.")
     elif status["SOURCE_CHANGED"]:
         st = "warn"
         ev = (f"{same:,} of {len(copied):,} source files had the same SHA-256 before and after copying. "
               f"{status['SOURCE_CHANGED']:,} changed during copying because the browser was running; "
               "each is flagged SOURCE_CHANGED in the manifest and must be explained.")
+    elif same < len(copied):
+        st = "warn"
+        ev = (f"{same:,} of {len(copied):,} copied source files had the same SHA-256 before and after copying; "
+              f"{len(copied) - same:,} could not be confirmed (see the manifest).")
     else:
         st = "pass"
         ev = (f"All {same:,} source files had the same SHA-256 before and after copying"
@@ -105,9 +113,11 @@ def assess(case: Case) -> dict:
     # 2. Copy is exact.
     exact = sum(1 for r in copied if r["sha256_copy"] and r["sha256_copy"] == r["sha256_pre"])
     st = "fail" if status["COPY_MISMATCH"] or not manifest else (
-        "warn" if status["LOCKED_SKIPPED"] else "pass")
+        "warn" if status["LOCKED_SKIPPED"] or exact == 0 or exact < len(copied) else "pass")
     ev = (f"{exact:,} of {len(copied):,} copies match the source SHA-256; "
           f"COPY_MISMATCH: {status['COPY_MISMATCH']}; LOCKED_SKIPPED: {status['LOCKED_SKIPPED']}.")
+    if manifest and exact == 0:
+        ev = "Insufficient evidence: 0 files checked. " + ev
     items.append(_item("S2", "Each acquired copy is a verified exact copy",
                        "ISO/IEC 27037 (acquisition, verification by hash); NIST SP 800-86",
                        "SHA-256 of every file before copying, of the copy, and of the source again.",
@@ -119,9 +129,12 @@ def assess(case: Case) -> dict:
         st, ev = "warn", "browserecon verify has not been run on this case."
     else:
         bad = len(v.get("mismatched", [])) + len(v.get("missing", []))
-        st = "pass" if bad == 0 else "fail"
-        ev = (f"Re-hashed {v.get('verified', 0):,} evidence files: {len(v.get('mismatched', []))} "
+        checked = v.get("verified", 0) or 0
+        st = "fail" if bad else ("pass" if checked > 0 else "warn")
+        ev = (f"Re-hashed {checked:,} evidence files: {len(v.get('mismatched', []))} "
               f"mismatched, {len(v.get('missing', []))} missing.")
+        if not bad and checked == 0:
+            ev = "Insufficient evidence: 0 files checked. " + ev
     items.append(_item("S3", "Preserved evidence still matches its acquisition hashes",
                        "ISO/IEC 27037 (preservation); NIST SP 800-86 (examination)",
                        "browserecon verify re-hashes evidence/ against the manifest.", st, ev))

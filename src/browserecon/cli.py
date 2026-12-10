@@ -117,7 +117,7 @@ def cmd_memory(args, case: Case | None = None) -> int:
     if getattr(args, "demo", False) or str(args.memory_image or "").lower() == "demo":
         from . import demo_memory
         args.memory_image = str(demo_memory.make_image(case.root / "demo" / "SYNTHETIC_DEMO_memory.img"))
-        kws = kws or demo_memory.DEMO_KEYWORDS
+        kws = list(dict.fromkeys((kws or []) + demo_memory.DEMO_KEYWORDS))
         print("*** SYNTHETIC DEMO memory image (not a real capture): " + args.memory_image + " ***")
     elif not args.memory_image:
         print("Error: --image is required (or --demo for the synthetic demo image)", file=sys.stderr)

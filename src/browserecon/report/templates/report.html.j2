@@ -215,7 +215,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 {% if comparison %}
 <p class="note">Profiles: <span class="chrome">Chrome</span> {{ comparison.profiles.chrome|join(", ") or "none" }} ·
   <span class="edge">Edge</span> {{ comparison.profiles.edge|join(", ") or "none" }}. Counts are summed across profiles and
-  come from read-only queries on the working copies.<br>
+  come from read-only queries on the working copies. A count marked <span class="pill warn">partial</span> comes from fewer profiles than were acquired (one could not be read), so it is not compared with the other browser; "–" means not counted, which is not the same as zero.<br>
   Locations are relative to the profile folder: <span class="chrome">Chrome</span> <code>%LOCALAPPDATA%\Google\Chrome\User Data\&lt;Profile&gt;\</code> ·
   <span class="edge">Edge</span> <code>%LOCALAPPDATA%\Microsoft\Edge\User Data\&lt;Profile&gt;\</code>. Differences are highlighted.</p>
 <table>
@@ -227,7 +227,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
       {% set differs = c_rel != e_rel %}
       <td class="mono"{% if differs %} style="background:#fff8c5"{% endif %}>{{ c_rel }}</td>
       <td class="mono"{% if differs %} style="background:#fff8c5"{% endif %}>{{ e_rel }}</td>
-      <td class="num chrome">{{ r.chrome_count|fmtnum }}</td><td class="num edge">{{ r.edge_count|fmtnum }}</td>
+      {% for b in ["chrome", "edge"] %}<td class="num {{ b }}">{{ r[b ~ "_count"]|fmtnum }}{% if r[b ~ "_partial"] %}<br><span class="pill warn" title="{{ r[b ~ '_coverage'] }}">partial: {{ r[b ~ "_coverage"] }}</span>{% endif %}</td>{% endfor %}
       <td>{{ r.count_method }}
         {% for b in ["chrome", "edge"] %}{% for prof, d in (r[b ~ "_profiles"] or {}).items() %}{% if d.extra %}
           <br><span class="note noico {{ b }}">{{ b }}/{{ prof }}: {% for k, v in d.extra.items() %}{{ k }}={{ v }} {% endfor %}</span>

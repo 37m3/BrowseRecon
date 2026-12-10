@@ -85,7 +85,10 @@ def build_tables(case: Case) -> list[Table]:
     comp = d.get("comparison") or {}
     tables.append(_dicts("Comparison", "02_browsing/comparison.csv", [
         {"artifact": r["label"], "chrome": r.get("chrome_count"), "edge": r.get("edge_count"),
-         "difference (edge - chrome)": r.get("difference"), "chrome location": r.get("chrome_path"),
+         "chrome coverage": r.get("chrome_coverage"), "edge coverage": r.get("edge_coverage"),
+         "partial total": "yes" if r.get("partial") else "",
+         "difference (edge - chrome)": r.get("difference") if not r.get("partial") else r.get("difference_note"),
+         "chrome location": r.get("chrome_path"),
          "edge location": r.get("edge_path"), "counted as": r.get("count_method"), "notes": r.get("notes")}
         for r in comp.get("rows", [])], "Record counts per artifact, Chrome vs Edge, with file locations."))
     timeline = _csv_rows(out / "analysis" / "timeline.csv")
