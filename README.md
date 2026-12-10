@@ -56,6 +56,12 @@ browserecon run-all --case-id C001 --examiner "Your Name" --case-dir D:\cases
 start D:\cases\C001\report\report.html
 ```
 
+The report opens on a **Findings (plain English)** tab written for any reader: whether the
+evidence can be trusted, AI chatbot use (including recovered prompts), what was searched for,
+websites visited, downloads, add-ons someone installed, keyword hits, and memory / disk results.
+Each finding has a *details* link to the **Full technical report** tab, which holds the numbered
+sections with file locations, hashes and the chain of custody. Printing shows both.
+
 Step by step:
 
 ```powershell

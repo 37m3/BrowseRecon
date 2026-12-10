@@ -44,14 +44,89 @@
   .filters { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
   .filters input, .filters select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
   .note { color: var(--muted); font-size: 12px; }
+  /* Findings / Full report tabs: pure CSS (radio buttons), so the report still needs no script */
+  .viewtab { position: absolute; opacity: 0; pointer-events: none; }
+  .tabs { display: flex; gap: 4px; padding: 10px 40px 0; background: #24292f; }
+  .tabs label { padding: 8px 18px; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: 600;
+                color: #c9d1d9; background: #32383f; }
+  #v-find:checked ~ .tabs label[for=v-find], #v-full:checked ~ .tabs label[for=v-full] { background: #fff; color: var(--ink); }
+  #v-find:checked ~ #full-report { display: none; }
+  #v-full:checked ~ #findings { display: none; }
+  #findings { padding: 20px 40px 60px; max-width: 980px; font-size: 16px; line-height: 1.6; }
+  #findings h2 { font-size: 22px; margin-top: 8px; border: 0; }
+  .verdict { border-radius: 8px; padding: 14px 18px; margin: 12px 0 24px; }
+  .verdict.good { background: #dafbe1; border: 1px solid #a7e3b5; } .verdict.bad { background: #ffebe9; border: 1px solid #f5b5ae; }
+  .verdict b { font-size: 18px; display: block; margin-bottom: 4px; }
+  .verdict p { margin: 2px 0; }
+  .fcard { border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; margin: 14px 0; }
+  .fcard h3 { margin: 0 0 6px; font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+  .fcard h3 a { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .fcard ul { margin: 0; padding-left: 20px; } .fcard li { margin: 6px 0; }
+  .fcard li.chrome-i::marker { color: var(--chrome); } .fcard li.edge-i::marker { color: var(--edge); }
+  blockquote { margin: 4px 0 2px; padding: 6px 12px; background: var(--bg); border-left: 4px solid var(--line);
+               font-size: 15px; word-break: break-word; }
+  @media print { .tabs { display: none; } #findings, #full-report { display: block !important; } #findings { page-break-after: always; } }
   @media print { nav { display: none; } th { position: static; } details { display: block; } }
 </style>
 </head>
 <body>
 <header>
   <h1>BrowseRecon: Chrome vs Edge comparative analysis of browser evidence</h1>
-  <p>Case <b>SAMPLE-001</b> · Examiner Demo Examiner · Report generated 2026-12-10T16:32:39.874Z (UTC) · BrowseRecon 0.1.0</p>
+  <p>Case <b>SAMPLE-001</b> · Examiner Demo Examiner · Report generated 2026-12-10T17:14:07.086Z (UTC) · BrowseRecon 0.1.0</p>
 </header>
+<input type="radio" name="view" id="v-find" class="viewtab" checked>
+<input type="radio" name="view" id="v-full" class="viewtab">
+<div class="tabs"><label for="v-find">Findings (plain English)</label><label for="v-full">Full technical report</label></div>
+
+<section id="findings">
+<h2>What we found</h2>
+<p class="note">A short summary for any reader. Every point comes from the evidence in this case; the
+<i>Full technical report</i> tab shows where each one comes from, with file locations and hashes. All times are UTC.</p>
+
+<div class="verdict good">
+  <b>The evidence can be trusted</b>
+  <p>All 41 copied files still match the fingerprints (SHA-256 hashes) taken when they were collected, so nothing has been changed.</p><p>The log of every step taken is intact: no entry has been edited or removed.</p><p>Forensic good-practice checks: 7 passed, 1 needs a closer look.</p>
+  <p class="note">To look at: Results are validated against an independent tool (check S8). <a href="#soundness" onclick="document.getElementById('v-full').checked=true">Why ›</a></p>
+</div>
+
+<div class="fcard">
+  <h3>AI chatbot use <a href="#aichat" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="">No use of ChatGPT, Gemini, Claude, Copilot, Perplexity or DeepSeek was found.</li></ul>
+</div>
+
+<div class="fcard">
+  <h3>What was searched for <a href="#timeline" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="chrome-i">Searched in Chrome on 20 Nov 2026, 09:10 UTC (chrome-site1.example):<blockquote>chrome search term</blockquote></li><li class="edge-i">Searched in Edge on 20 Nov 2026, 09:55 UTC (edge-site1.example):<blockquote>edge search term</blockquote></li></ul>
+</div>
+
+<div class="fcard">
+  <h3>Websites visited <a href="#timeline" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="chrome-i">Chrome: 17 page visits between 20 Nov 2026, 09:10 UTC and 20 Nov 2026, 10:22 UTC; 8 addresses typed in by hand. Most visited: chrome-site2.example (3), chrome-site5.example (3), chrome-site8.example (3), chrome-site1.example (2), chrome-site4.example (2).</li><li class="edge-i">Edge: 11 page visits between 20 Nov 2026, 09:55 UTC and 20 Nov 2026, 10:37 UTC; 5 addresses typed in by hand. Most visited: edge-site2.example (3), edge-site5.example (3), edge-site1.example (2), edge-site4.example (2), edge-site3.example (1).</li></ul>
+</div>
+
+<div class="fcard">
+  <h3>Downloads <a href="#timeline" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="chrome-i">Chrome downloaded a file on 20 Nov 2026, 14:01 UTC from chrome-site2.example, saved as C:\Users\demo\Downloads\file1.zip.</li><li class="chrome-i">Chrome downloaded a file on 20 Nov 2026, 14:02 UTC from chrome-site3.example, saved as C:\Users\demo\Downloads\file2.zip.</li><li class="chrome-i">Chrome downloaded a file on 20 Nov 2026, 14:03 UTC from chrome-site4.example, saved as C:\Users\demo\Downloads\file3.zip.</li><li class="edge-i">Edge downloaded a file on 20 Nov 2026, 14:46 UTC from edge-site2.example, saved as C:\Users\demo\Downloads\file1.zip.</li></ul>
+</div>
+
+<div class="fcard">
+  <h3>Browser add-ons installed by someone <a href="#compare" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="edge-i">Edge: “uBlock Origin” (user-installed) installed on 5 Sep 2024, 09:23 UTC.</li></ul>
+</div>
+
+<div class="fcard">
+  <h3>Words searched for by the examiner <a href="#keywords" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="">“search term” was found 4 times in the saved browser files: Chrome browsing history; Edge browsing history.</li></ul>
+</div>
+
+<div class="fcard">
+  <h3>Saved passwords <a href="#compare" onclick="document.getElementById('v-full').checked=true">details ›</a></h3>
+  <ul><li class="chrome-i">Chrome has 1 saved login. Passwords were counted only, never decrypted.</li><li class="edge-i">Edge has 1 saved login. Passwords were counted only, never decrypted.</li></ul>
+</div>
+
+</section>
+
+<div id="full-report">
 <nav>
   <a href="#case">Case</a><a href="#soundness">Soundness</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
   <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#aichat">AI chat</a><a href="#keywords">Keywords</a><a href="#hindsight">Hindsight</a>
@@ -63,7 +138,7 @@
 <div class="kv">
   <div>Case ID</div><div>SAMPLE-001</div>
   <div>Examiner</div><div>Demo Examiner</div>
-  <div>Case opened (UTC)</div><div>2026-12-10T16:32:34.436Z</div>
+  <div>Case opened (UTC)</div><div>2026-12-10T17:14:06.355Z</div>
   <div>Notes</div><div>–</div>
   <div>Acquisition host</div><div>vm (Linux-6.18.44-fc-v1478-x86_64-with-glibc2.39)</div>
   <div>Python</div><div>3.13.18</div>
@@ -90,9 +165,9 @@
   <td><span class="pill ok">pass</span> 41 of 41 copies match the source SHA-256; COPY_MISMATCH: 0; LOCKED_SKIPPED: 0.</td></tr><tr><td>S3</td><td><b>Preserved evidence still matches its acquisition hashes</b></td><td class="note">ISO/IEC 27037 (preservation); NIST SP 800-86 (examination)</td><td>browserecon verify re-hashes evidence/ against the manifest.</td>
   <td><span class="pill ok">pass</span> Re-hashed 41 evidence files: 0 mismatched, 0 missing.</td></tr><tr><td>S4</td><td><b>Evidence is write-protected; analysis runs on a working copy</b></td><td class="note">ACPO Principle 1; ISO/IEC 27037 (preservation)</td><td>evidence/ files are set read-only; Hindsight, counters and the timeline open working/ copies, SQLite with query_only.</td>
   <td><span class="pill ok">pass</span> 41 of 41 evidence files are read-only.</td></tr><tr><td>S5</td><td><b>Every action is recorded in a tamper-evident audit trail</b></td><td class="note">ACPO Principle 3; ISO/IEC 27037 (auditability)</td><td>Append-only JSONL log; each entry holds the SHA-256 of the previous one, the UTC time, the examiner, the command and its output hashes.</td>
-  <td><span class="pill ok">pass</span> 20 custody entries; hash chain intact. Actions logged: acquire, aichat, case, cli, compare, discover, hindsight, manifest, search, timeline, verify, working_copy.</td></tr><tr><td>S6</td><td><b>The responsible examiner is identified for every step</b></td><td class="note">ACPO Principles 2 and 4</td><td>Examiner set at case creation, can be overridden per step, stored in every custody entry.</td>
+  <td><span class="pill ok">pass</span> 18 custody entries; hash chain intact. Actions logged: acquire, aichat, case, cli, compare, discover, hindsight, manifest, search, timeline, verify, working_copy.</td></tr><tr><td>S6</td><td><b>The responsible examiner is identified for every step</b></td><td class="note">ACPO Principles 2 and 4</td><td>Examiner set at case creation, can be overridden per step, stored in every custody entry.</td>
   <td><span class="pill ok">pass</span> Examiner(s): Demo Examiner.</td></tr><tr><td>S7</td><td><b>The process can be repeated and reproduced</b></td><td class="note">ISO/IEC 27037 (repeatability, reproducibility); NIST SP 800-86 (reporting)</td><td>Host, OS, Python and tool versions recorded; every command line logged; counts are deterministic SQL/JSON reads of the working copy.</td>
-  <td><span class="pill ok">pass</span> Environment recorded: yes; command lines logged: 4.</td></tr><tr><td>S8</td><td><b>Results are validated against an independent tool</b></td><td class="note">ISO/IEC 27041 (method validation); ISO/IEC 27037 (justifiability)</td><td>Record counts compared with Hindsight run on the same working copies.</td>
+  <td><span class="pill ok">pass</span> Environment recorded: yes; command lines logged: 3.</td></tr><tr><td>S8</td><td><b>Results are validated against an independent tool</b></td><td class="note">ISO/IEC 27041 (method validation); ISO/IEC 27037 (justifiability)</td><td>Record counts compared with Hindsight run on the same working copies.</td>
   <td><span class="pill warn">warn</span> 4 of 14 artifact counts match Hindsight exactly; differ: chrome Visits / visit counts 17 vs 0; edge Visits / visit counts 11 vs 0; chrome Downloads 3 vs 0; edge Downloads 1 vs 0; chrome Cookies 12 vs 0; edge Cookies 7 vs 0; chrome Cache 8 vs 0; edge Cache 5 vs 0; chrome Autofill 4 vs 0; edge Autofill 2 vs 0.</td></tr><tr><td>S9</td><td><b>Timestamps are normalised and unambiguous</b></td><td class="note">NIST SP 800-86 (analysis); ISO/IEC 27037 (justifiability)</td><td>WebKit, Unix and file times converted to UTC ISO-8601 with &#39;Z&#39;; the raw value stays in the working copy.</td>
   <td><span class="pill na">design</span> All report and CSV times are UTC.</td></tr><tr><td>S10</td><td><b>Collection is proportionate; secrets are not exposed</b></td><td class="note">ISO/IEC 27037 (justifiability)</td><td>Only browser profile folders are copied; passwords, cookie values and cards are counted, never decrypted.</td>
   <td><span class="pill na">design</span> No decryption is performed.</td></tr>
@@ -835,54 +910,58 @@ search (section 8) are where typed prompts can turn up.</p>
 
 <h2 id="custody">12. Chain of custody</h2>
 <p><span class="pill ok">Hash chain verified</span>
-  20 entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>
+  18 entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>
 <details><summary>Show log</summary>
 <table><tr><th>#</th><th>UTC</th><th>Examiner</th><th>Level</th><th>Action</th><th>Target</th><th>Details</th></tr>
-<tr><td>1</td><td class="mono">2026-12-10T16:32:34.436Z</td><td>Demo Examiner</td>
+<tr><td>1</td><td class="mono">2026-12-10T17:14:06.355Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>case.init</td><td class="mono">/tmp/sample/cases/SAMPLE-001</td><td class="mono">{"notes": ""}</td></tr><tr><td>2</td><td class="mono">2026-12-10T16:32:34.491Z</td><td>Demo Examiner</td>
+  <td>case.init</td><td class="mono">/tmp/sample/cases/SAMPLE-001</td><td class="mono">{"notes": ""}</td></tr><tr><td>2</td><td class="mono">2026-12-10T17:14:06.403Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>cli.invoke</td><td class="mono"></td><td class="mono">{"argv": ["/usr/local/bin/browserecon", "run-all", "--case-id", "SAMPLE-001", "--examiner", "Demo Examiner", "--case-dir", "/tmp/sample/cases", "--source-root", "/tmp/sample/evidence/Users/demo/AppData/Local", "--keyword", "search term"]}</td></tr><tr><td>3</td><td class="mono">2026-12-10T16:32:34.494Z</td><td>Demo Examiner</td>
+  <td>cli.invoke</td><td class="mono"></td><td class="mono">{"argv": ["/usr/local/bin/browserecon", "run-all", "--case-id", "SAMPLE-001", "--examiner", "Demo Examiner", "--case-dir", "/tmp/sample/cases", "--source-root", "/tmp/sample/evidence", "--keyword", "search term"]}</td></tr><tr><td>3</td><td class="mono">2026-12-10T17:14:06.405Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>discover</td><td class="mono"></td><td class="mono">{"browsers": ["chrome", "edge"], "profiles": [], "source_root": "/tmp/sample/evidence/Users/demo/AppData/Local"}</td></tr><tr><td>4</td><td class="mono">2026-12-10T16:32:38.759Z</td><td>Demo Examiner</td>
+  <td>discover</td><td class="mono"></td><td class="mono">{"browsers": ["chrome", "edge"], "profiles": ["chrome:/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default", "edge:/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default"], "source_root": "/tmp/sample/evidence"}</td></tr><tr><td>4</td><td class="mono">2026-12-10T17:14:06.406Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>cli.invoke</td><td class="mono"></td><td class="mono">{"argv": ["/usr/local/bin/browserecon", "run-all", "--case-id", "SAMPLE-001", "--examiner", "Demo Examiner", "--case-dir", "/tmp/sample/cases", "--source-root", "/tmp/sample/evidence", "--keyword", "search term"]}</td></tr><tr><td>5</td><td class="mono">2026-12-10T16:32:38.762Z</td><td>Demo Examiner</td>
+  <td>acquire.profile.start</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"browser": "chrome", "display_name": "Person 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>5</td><td class="mono">2026-12-10T17:14:06.410Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>discover</td><td class="mono"></td><td class="mono">{"browsers": ["chrome", "edge"], "profiles": ["chrome:/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default", "edge:/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default"], "source_root": "/tmp/sample/evidence"}</td></tr><tr><td>6</td><td class="mono">2026-12-10T16:32:38.763Z</td><td>Demo Examiner</td>
+  <td>acquire.profile.done</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"files": 21, "status_counts": {"OK": 21}}</td></tr><tr><td>6</td><td class="mono">2026-12-10T17:14:06.410Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>acquire.profile.start</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"browser": "chrome", "display_name": "Person 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>7</td><td class="mono">2026-12-10T16:32:38.766Z</td><td>Demo Examiner</td>
+  <td>acquire.profile.start</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"browser": "edge", "display_name": "Profile 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>7</td><td class="mono">2026-12-10T17:14:06.414Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>acquire.profile.done</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Google/Chrome/User Data/Default</td><td class="mono">{"files": 21, "status_counts": {"OK": 21}}</td></tr><tr><td>8</td><td class="mono">2026-12-10T16:32:38.766Z</td><td>Demo Examiner</td>
+  <td>acquire.profile.done</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"files": 20, "status_counts": {"OK": 20}}</td></tr><tr><td>8</td><td class="mono">2026-12-10T17:14:06.415Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>acquire.profile.start</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"browser": "edge", "display_name": "Profile 1", "profile": "Default", "skip_cache": false}</td></tr><tr><td>9</td><td class="mono">2026-12-10T16:32:38.770Z</td><td>Demo Examiner</td>
+  <td>manifest.write</td><td class="mono">/tmp/sample/cases/SAMPLE-001/manifests/acquisition_manifest.csv</td><td class="mono">{"rows": 41, "sha256": "b8b577c5ee87f6108f85687fa0c028a729429add3d0d7513006a4cbb1304f233"}</td></tr><tr><td>9</td><td class="mono">2026-12-10T17:14:06.421Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>acquire.profile.done</td><td class="mono">/tmp/sample/evidence/Users/demo/AppData/Local/Microsoft/Edge/User Data/Default</td><td class="mono">{"files": 20, "status_counts": {"OK": 20}}</td></tr><tr><td>10</td><td class="mono">2026-12-10T16:32:38.771Z</td><td>Demo Examiner</td>
+  <td>working_copy.create</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working</td><td class="mono">{"files": 41}</td></tr><tr><td>10</td><td class="mono">2026-12-10T17:14:06.425Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>manifest.write</td><td class="mono">/tmp/sample/cases/SAMPLE-001/manifests/acquisition_manifest.csv</td><td class="mono">{"rows": 41, "sha256": "1821a7b4885a8456cef5b4a86c8b1ecf892be33888d9f1bded80f463b66ce6ca"}</td></tr><tr><td>11</td><td class="mono">2026-12-10T16:32:38.776Z</td><td>Demo Examiner</td>
+  <td>hindsight.start</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default</td><td class="mono">{"cmd": ["/usr/local/bin/hindsight", "-i", "/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default", "-o", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight", "-f", "sqlite", "-b", "Chrome", "-t", "UTC", "-l", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight.log", "--temp_dir", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/temp"], "version": "20261100"}</td></tr><tr><td>11</td><td class="mono">2026-12-10T17:14:06.686Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>working_copy.create</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working</td><td class="mono">{"files": 41}</td></tr><tr><td>12</td><td class="mono">2026-12-10T16:32:38.803Z</td><td>Demo Examiner</td>
+  <td>hindsight.done</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default</td><td class="mono">{"output": "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "98f4b20fb256039af6f20d5797241bbeb1d4fe6e488ae026bb9a3457bf2d87cb", "status": "ok", "summary": {"bookmark": 5, "extension (installed)": 2}}</td></tr><tr><td>12</td><td class="mono">2026-12-10T17:14:06.686Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>hindsight.start</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default</td><td class="mono">{"cmd": ["/usr/local/bin/hindsight", "-i", "/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default", "-o", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight", "-f", "sqlite", "-b", "Chrome", "-t", "UTC", "-l", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight.log", "--temp_dir", "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/temp"], "version": "20261100"}</td></tr><tr><td>13</td><td class="mono">2026-12-10T16:32:39.484Z</td><td>Demo Examiner</td>
+  <td>hindsight.start</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default</td><td class="mono">{"cmd": ["/usr/local/bin/hindsight", "-i", "/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default", "-o", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight", "-f", "sqlite", "-b", "Edge", "-t", "UTC", "-l", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight.log", "--temp_dir", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/temp"], "version": "20261100"}</td></tr><tr><td>13</td><td class="mono">2026-12-10T17:14:06.992Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>hindsight.done</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/chrome/demo_Default</td><td class="mono">{"output": "/tmp/sample/cases/SAMPLE-001/output/hindsight/chrome_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "98f4b20fb256039af6f20d5797241bbeb1d4fe6e488ae026bb9a3457bf2d87cb", "status": "ok", "summary": {"bookmark": 5, "extension (installed)": 2}}</td></tr><tr><td>14</td><td class="mono">2026-12-10T16:32:39.485Z</td><td>Demo Examiner</td>
+  <td>hindsight.done</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default</td><td class="mono">{"output": "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "61e8ded48524d45ba97e03bcbe3678a4001dafa755051bb2f0b7a61e76b5492e", "status": "ok", "summary": {"bookmark": 2, "extension (installed)": 3}}</td></tr><tr><td>14</td><td class="mono">2026-12-10T17:14:06.998Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>hindsight.start</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default</td><td class="mono">{"cmd": ["/usr/local/bin/hindsight", "-i", "/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default", "-o", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight", "-f", "sqlite", "-b", "Edge", "-t", "UTC", "-l", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight.log", "--temp_dir", "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/temp"], "version": "20261100"}</td></tr><tr><td>15</td><td class="mono">2026-12-10T16:32:39.747Z</td><td>Demo Examiner</td>
+  <td>compare</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/comparison.json</td><td class="mono">{"csv_sha256": "b8defd5878f053602905b3bd2bc60101571af3fc1fc7d8e9c3f9947ba52fb986", "json_sha256": "e5fd44a0e6165321990d7400ec44aad403351536f54b5e458d03a3c7121b0cd3", "profiles": {"chrome": ["demo_Default"], "edge": ["demo_Default"]}}</td></tr><tr><td>15</td><td class="mono">2026-12-10T17:14:07.001Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>hindsight.done</td><td class="mono">/tmp/sample/cases/SAMPLE-001/working/edge/demo_Default</td><td class="mono">{"output": "/tmp/sample/cases/SAMPLE-001/output/hindsight/edge_demo_Default/hindsight.sqlite", "returncode": 0, "sha256": "61e8ded48524d45ba97e03bcbe3678a4001dafa755051bb2f0b7a61e76b5492e", "status": "ok", "summary": {"bookmark": 2, "extension (installed)": 3}}</td></tr><tr><td>16</td><td class="mono">2026-12-10T16:32:39.756Z</td><td>Demo Examiner</td>
+  <td>timeline.build</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/timeline.csv</td><td class="mono">{"events": 71, "sha256": "0e22b1dc4ab256106454bd3681d1395dc7de9ddff7f676ec7b2a89d5e7504438"}</td></tr><tr><td>16</td><td class="mono">2026-12-10T17:14:07.005Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>compare</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/comparison.json</td><td class="mono">{"csv_sha256": "b8defd5878f053602905b3bd2bc60101571af3fc1fc7d8e9c3f9947ba52fb986", "json_sha256": "e5fd44a0e6165321990d7400ec44aad403351536f54b5e458d03a3c7121b0cd3", "profiles": {"chrome": ["demo_Default"], "edge": ["demo_Default"]}}</td></tr><tr><td>17</td><td class="mono">2026-12-10T16:32:39.760Z</td><td>Demo Examiner</td>
+  <td>aichat</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/ai_chat.json</td><td class="mono">{"csv_sha256": "4819cd42229888640d79b46faca1317e7597d7a29807fb6cf194e93cc475954a", "json_sha256": "94b6d52c0f8d86127f6785a2cd04c1b0edc97cc5103bbed6e0009f9f79b5033d", "summary": {"chrome/demo_Default": {"conversations": 0, "cookies": 0, "indexeddb_records": 0, "local_storage_keys": 0, "services": [], "session_storage_keys": 0, "typed_prompts": 0, "visits": 0}, "edge/demo_Default": {"conversations": 0, "cookies": 0, "indexeddb_records": 0, "local_storage_keys": 0, "services": [], "session_storage_keys": 0, "typed_prompts": 0, "visits": 0}}, "typed_csv_sha256": "8f4b2fc4d79f53ab403bd75eafa957b262f2a9d9309380eb6ecf52fbca06f2e6"}</td></tr><tr><td>17</td><td class="mono">2026-12-10T17:14:07.013Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
-  <td>timeline.build</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/timeline.csv</td><td class="mono">{"events": 71, "sha256": "0e22b1dc4ab256106454bd3681d1395dc7de9ddff7f676ec7b2a89d5e7504438"}</td></tr><tr><td>18</td><td class="mono">2026-12-10T16:32:39.764Z</td><td>Demo Examiner</td>
-  <td><span class="pill na">INFO</span></td>
-  <td>aichat</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/ai_chat.json</td><td class="mono">{"csv_sha256": "4819cd42229888640d79b46faca1317e7597d7a29807fb6cf194e93cc475954a", "json_sha256": "94b6d52c0f8d86127f6785a2cd04c1b0edc97cc5103bbed6e0009f9f79b5033d", "summary": {"chrome/demo_Default": {"conversations": 0, "cookies": 0, "indexeddb_records": 0, "local_storage_keys": 0, "services": [], "session_storage_keys": 0, "typed_prompts": 0, "visits": 0}, "edge/demo_Default": {"conversations": 0, "cookies": 0, "indexeddb_records": 0, "local_storage_keys": 0, "services": [], "session_storage_keys": 0, "typed_prompts": 0, "visits": 0}}, "typed_csv_sha256": "8f4b2fc4d79f53ab403bd75eafa957b262f2a9d9309380eb6ecf52fbca06f2e6"}</td></tr><tr><td>19</td><td class="mono">2026-12-10T16:32:39.774Z</td><td>Demo Examiner</td>
-  <td><span class="pill na">INFO</span></td>
-  <td>search.profiles</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/keyword_hits.csv</td><td class="mono">{"csv_sha256": "e156876761f2ed25acf4e9cf40a7b72217abb6ebddcb260a2d2e7050b3c9b6f0", "keywords": ["search term"], "matches": {"search term": 4}}</td></tr><tr><td>20</td><td class="mono">2026-12-10T16:32:39.776Z</td><td>Demo Examiner</td>
+  <td>search.profiles</td><td class="mono">/tmp/sample/cases/SAMPLE-001/output/analysis/keyword_hits.csv</td><td class="mono">{"csv_sha256": "e156876761f2ed25acf4e9cf40a7b72217abb6ebddcb260a2d2e7050b3c9b6f0", "keywords": ["search term"], "matches": {"search term": 4}}</td></tr><tr><td>18</td><td class="mono">2026-12-10T17:14:07.015Z</td><td>Demo Examiner</td>
   <td><span class="pill na">INFO</span></td>
   <td>verify</td><td class="mono"></td><td class="mono">{"custody_chain_ok": true, "mismatched": 0, "missing": 0, "verified": 41}</td></tr>
 </table></details>
 <p class="note">This report's own SHA-256 is recorded as the final custody entry (action <code>report.generate</code>).</p>
 </main>
+</div>
 <script>
+// A link straight to a technical section (report.html#memory) opens the Full technical report tab.
+(function () {
+  function show() { var t = location.hash && document.getElementById(location.hash.slice(1));
+    if (t && document.getElementById('full-report').contains(t)) { document.getElementById('v-full').checked = true; t.scrollIntoView(); } }
+  window.addEventListener('hashchange', show); show();
+})();
+
 (function () {
   var b = document.getElementById("fBrowser"), e = document.getElementById("fEvent"),
       t = document.getElementById("fText"), c = document.getElementById("fCount");

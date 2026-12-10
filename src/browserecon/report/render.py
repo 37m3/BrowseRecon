@@ -9,6 +9,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from ..extensions import CATEGORY_HELP
+from .findings import build_findings
 from ..soundness import assess
 from .. import __version__
 from ..case import Case
@@ -43,7 +44,7 @@ def gather(case: Case, timeline_limit: int = 3000) -> dict:
     max_day = max((sum(c.values()) for c in per_day.values()), default=1)
     entries = read_entries(case.custody_path)
     chain_ok, chain_problems = verify_chain(case.custody_path)
-    return {
+    data = {
         "case": case.info,
         "generated_utc": utc_now_iso(),
         "tool_version": __version__,
@@ -71,6 +72,8 @@ def gather(case: Case, timeline_limit: int = 3000) -> dict:
         "chain_ok": chain_ok,
         "chain_problems": chain_problems,
     }
+    data["findings"] = build_findings(data, timeline)
+    return data
 
 
 def render(case: Case, timeline_limit: int = 3000) -> Path:

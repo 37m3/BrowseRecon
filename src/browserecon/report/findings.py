@@ -1,0 +1,246 @@
+"""Plain-language "Findings" for the first tab of the report.
+
+Everything here is derived from the same case files the technical sections use; nothing new is
+measured. The aim is a page a non-specialist can read in a minute: what happened, in which
+browser, when, and whether the evidence can be trusted. Each finding links to the technical
+section that backs it.
+"""
+from __future__ import annotations
+
+import re
+from collections import Counter
+from datetime import datetime
+from urllib.parse import urlsplit
+
+BROWSER_NAME = {"chrome": "Chrome", "edge": "Edge"}
+
+FILE_WORDS = {
+    "History": "browsing history",
+    "Web Data": "saved form entries (Web Data)",
+    "Cookies": "cookies",
+    "Login Data": "saved logins",
+    "Bookmarks": "bookmarks",
+    "Preferences": "browser settings",
+    "Secure Preferences": "browser settings",
+    "Top Sites": "most-visited sites",
+}
+
+_PROMPT_RE = re.compile(r'"prompt"\s*:\s*"((?:[^"\\]|\\.){5,400})')
+
+
+def when(utc: str | None) -> str:
+    """'2026-12-10T02:04:35.000Z' -> '10 Dec 2026, 02:04 UTC'."""
+    if not utc:
+        return "unknown time"
+    try:
+        dt = datetime.fromisoformat(utc.replace("Z", "+00:00"))
+    except ValueError:
+        return utc
+    return f"{dt.day} {dt:%b %Y, %H:%M} UTC"
+
+
+def _bname(key: str) -> str:
+    """'edge/Default' or 'edge' -> 'Edge' (plus the profile if it is not Default)."""
+    b, _, prof = key.partition("/")
+    name = BROWSER_NAME.get(b, b)
+    return f"{name} ({prof})" if prof and prof not in ("Default", "demo_Default") else name
+
+
+def _plural(n: int, word: str, plural: str | None = None) -> str:
+    return f"{n:,} {word if n == 1 else (plural or word + 's')}"
+
+
+def _file_words(f: str) -> str:
+    base = f.replace("\\", "/").rsplit("/", 1)[-1]
+    return FILE_WORDS.get(base, f)
+
+
+def _dedupe_texts(texts: list[str]) -> list[str]:
+    """Drop empty strings and any text that is the start of a longer one (cut-off copies)."""
+    uniq = sorted({t.strip() for t in texts if t and t.strip()}, key=len, reverse=True)
+    out: list[str] = []
+    for t in uniq:
+        if not any(o.startswith(t) for o in out):
+            out.append(t)
+    return out
+
+
+def _host(url: str | None) -> str | None:
+    if not url or not url.startswith(("http://", "https://")):
+        return None
+    h = urlsplit(url).hostname or ""
+    return h[4:] if h.startswith("www.") else h or None
+
+
+def _integrity(d: dict) -> dict:
+    verify, sound = d.get("verify"), d.get("soundness") or {}
+    summ = sound.get("summary", {})
+    problems = [f"{i['criterion']} (check {i['id']})" for i in sound.get("items", [])
+                if i.get("status") in ("warn", "fail")]
+    lines = []
+    ok = True
+    if verify:
+        if not verify.get("mismatched") and not verify.get("missing"):
+            lines.append(f"All {verify.get('verified', 0):,} copied files still match the fingerprints "
+                         f"(SHA-256 hashes) taken when they were collected, so nothing has been changed.")
+        else:
+            ok = False
+            lines.append(f"{len(verify.get('mismatched', []))} file(s) no longer match their fingerprint and "
+                         f"{len(verify.get('missing', []))} are missing. Treat this evidence with caution.")
+    else:
+        lines.append("The evidence has not been re-checked yet (run browserecon verify).")
+    if d.get("chain_ok"):
+        lines.append("The log of every step taken is intact: no entry has been edited or removed.")
+    else:
+        ok = False
+        lines.append("The log of steps taken has been altered or is incomplete.")
+    if summ:
+        lines.append(f"Forensic good-practice checks: {summ.get('pass', 0)} passed"
+                     + (f", {_plural(summ['warn'], 'needs', 'need')} a closer look" if summ.get("warn") else "")
+                     + (f", {summ.get('fail', 0)} failed" if summ.get("fail") else "") + ".")
+    if summ.get("fail"):
+        ok = False
+    return {"ok": ok, "lines": lines, "problems": problems}
+
+
+def build_findings(d: dict, timeline: list[dict]) -> dict:
+    """d is the report context from render.gather(); timeline is the full (untruncated) list."""
+    cards: list[dict] = []
+    comparison = d.get("comparison") or {}
+    rows = {r["artifact"]: r for r in comparison.get("rows", [])}
+    browsers = [b for b in ("chrome", "edge")
+                if any(p.get("browser") == b for p in (d.get("acquisition") or {}).get("profiles", []))]
+    if not browsers:
+        browsers = ["chrome", "edge"]
+
+    # --- AI chatbots -------------------------------------------------------------------------
+    ai_items: list[dict] = []
+    ai = (d.get("aichat") or {}).get("profiles", {})
+    for bp, entry in ai.items():
+        s = entry.get("summary", {})
+        if not s.get("services"):
+            continue
+        convs = entry.get("conversations", [])
+        first = min((c.get("first_utc") for c in convs if c.get("first_utc")), default=None)
+        firsts = [h.get("utc") for h in entry.get("history", []) if h.get("utc")]
+        first = first or (min(firsts) if firsts else None)
+        ai_items.append({"browser": bp.split("/")[0], "text":
+            f"{_bname(bp)} was used to visit {', '.join(s['services'])}: "
+            f"{_plural(s.get('visits', 0), 'page visit')}, {_plural(s.get('conversations', 0), 'conversation')}"
+            + (f", first on {when(first)}" if first else "") + "."})
+        for t in _dedupe_texts([x.get("text", "") for x in entry.get("typed_text", [])]):
+            src = next(x for x in entry["typed_text"] if x.get("text", "").strip() == t)
+            ai_items.append({"browser": bp.split("/")[0], "quote": t, "text":
+                f"Typed into {src.get('service') or src.get('domain')} in {_bname(bp)} on "
+                f"{when(src.get('created_utc'))} (recovered from the browser's saved form entries):"})
+    mem = d.get("memory") or {}
+    mem_kw = (mem.get("keywords") or {}) if mem.get("status") == "ran" else {}
+    by_browser: dict[str, list[str]] = {}
+    for h in mem_kw.get("hits", []):
+        by_browser.setdefault(h.get("browser", "?"), []).extend(_PROMPT_RE.findall(h.get("context", "")))
+    for b, texts in by_browser.items():
+        for t in _dedupe_texts([x.encode().decode("unicode_escape", "ignore") if "\\" in x else x
+                                for x in texts]):
+            ai_items.append({"browser": b, "quote": t, "text":
+                f"A chatbot prompt sent from {_bname(b)} was found in the computer's memory (RAM):"})
+    if ai_items:
+        cards.append({"title": "AI chatbot use", "ref": "#aichat", "items": ai_items})
+    elif ai:
+        cards.append({"title": "AI chatbot use", "ref": "#aichat", "items": [
+            {"text": "No use of ChatGPT, Gemini, Claude, Copilot, Perplexity or DeepSeek was found."}]})
+
+    # --- searches ----------------------------------------------------------------------------
+    searches = [e for e in timeline if e.get("event") == "search"]
+    if searches or "search_terms" in rows:
+        items = [{"browser": e["browser"], "quote": e.get("title") or "",
+                  "text": f"Searched in {_bname(e['browser'])} on {when(e['utc'])}"
+                          + (f" ({_host(e.get('url'))})" if _host(e.get("url")) else "") + ":"}
+                 for e in searches[:25]]
+        if len(searches) > 25:
+            items.append({"text": f"… and {len(searches) - 25} more in the timeline."})
+        if not items:
+            items = [{"text": "No search terms were found in either browser."}]
+        cards.append({"title": "What was searched for", "ref": "#timeline", "items": items})
+
+    # --- browsing ----------------------------------------------------------------------------
+    items = []
+    for b in browsers:
+        visits = [e for e in timeline if e.get("event") == "visit" and e.get("browser") == b]
+        if not visits:
+            items.append({"browser": b, "text": f"No browsing history was found in {_bname(b)}."})
+            continue
+        top = Counter(h for e in visits if (h := _host(e.get("url")))).most_common(5)
+        typed = sum(1 for e in visits if (e.get("detail") or "").startswith("how=TYPED"))
+        items.append({"browser": b, "text":
+            f"{_bname(b)}: {_plural(len(visits), 'page visit')} between {when(visits[0]['utc'])} and "
+            f"{when(visits[-1]['utc'])}"
+            + (f"; {_plural(typed, 'address', 'addresses')} typed in by hand" if typed else "") + "."
+            + (" Most visited: " + ", ".join(f"{h} ({n})" for h, n in top) + "." if top else "")})
+    cards.append({"title": "Websites visited", "ref": "#timeline", "items": items})
+
+    # --- downloads ---------------------------------------------------------------------------
+    downloads = [e for e in timeline if e.get("event") == "download"]
+    if downloads:
+        items = []
+        for e in downloads[:15]:
+            target = re.search(r"target=(.*?) bytes=", e.get("detail") or "")
+            items.append({"browser": e["browser"], "text":
+                f"{_bname(e['browser'])} downloaded a file on {when(e['utc'])}"
+                + (f" from {_host(e.get('url'))}" if _host(e.get("url")) else "")
+                + (f", saved as {target.group(1)}" if target and target.group(1) not in ("", "None") else "") + "."})
+        if len(downloads) > 15:
+            items.append({"text": f"… and {len(downloads) - 15} more in the timeline."})
+        cards.append({"title": "Downloads", "ref": "#timeline", "items": items})
+
+    # --- extensions added --------------------------------------------------------------------
+    added = [(b, prof, e) for b, profs in (comparison.get("extensions") or {}).items()
+             for prof, exts in profs.items() for e in exts if e.get("added")]
+    if added:
+        cards.append({"title": "Browser add-ons installed by someone", "ref": "#compare", "items": [
+            {"browser": b, "text": f"{_bname(b)}: “{e.get('name')}” ({e.get('category')}) installed on "
+                                   f"{when(e.get('install_time_utc'))}."} for b, prof, e in added]})
+
+    # --- keyword search ----------------------------------------------------------------------
+    kw = d.get("keywords") or {}
+    if kw or mem_kw:
+        items = []
+        for k in kw.get("keywords", []):
+            hits = [h for h in kw.get("hits", []) if h.get("keyword") == k]
+            n = (kw.get("total_matches") or {}).get(k) or len(hits)
+            if hits:
+                where = sorted({f"{_bname(h['browser'])} {_file_words(h.get('file', ''))}" for h in hits})
+                items.append({"text": f"“{k}” was found {_plural(n, 'time')} in the saved browser files: "
+                                      f"{'; '.join(where)}."})
+            else:
+                items.append({"text": f"“{k}” was not found in the saved browser files."})
+        for b, counts in (mem_kw.get("matches") or {}).items():
+            found = {k: n for k, n in counts.items() if n}
+            if found:
+                items.append({"browser": b, "text": f"In {_bname(b)}'s memory (RAM): "
+                              + ", ".join(f"“{k}” {_plural(n, 'time')}" for k, n in found.items()) + "."})
+        if items:
+            cards.append({"title": "Words searched for by the examiner", "ref": "#keywords", "items": items})
+
+    # --- memory and disk ---------------------------------------------------------------------
+    if mem.get("status") == "ran":
+        cards.append({"title": "Computer memory (RAM)", "ref": "#memory", "items": [
+            {"browser": b, "text": f"{_bname(b)}: {_plural(v.get('unique_urls', 0), 'web address', 'web addresses')} "
+                                   f"found in memory. Memory can hold private-window (Incognito / InPrivate) "
+                                   f"browsing that is never saved to disk."}
+            for b, v in (mem.get("browsers") or {}).items()]})
+    disk = d.get("disk") or {}
+    if disk.get("status") == "ran":
+        cards.append({"title": "Deleted browser files (disk image)", "ref": "#disk", "items": [
+            {"browser": b, "text": f"{_bname(b)}: {_plural(n, 'deleted file')} found, "
+                                   f"{disk.get('recovered_counts', {}).get(b, 0)} recovered."}
+            for b, n in (disk.get("deleted_counts") or {}).items()]})
+
+    # --- saved logins (count only) -----------------------------------------------------------
+    logins = rows.get("logins")
+    if logins and (logins.get("chrome_count") or logins.get("edge_count")):
+        cards.append({"title": "Saved passwords", "ref": "#compare", "items": [
+            {"browser": b, "text": f"{_bname(b)} has {_plural(logins.get(f'{b}_count') or 0, 'saved login')}. "
+                                   f"Passwords were counted only, never decrypted."}
+            for b in browsers if logins.get(f"{b}_count") is not None]})
+
+    return {"integrity": _integrity(d), "cards": cards}

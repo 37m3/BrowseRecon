@@ -44,6 +44,28 @@
   .filters { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
   .filters input, .filters select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
   .note { color: var(--muted); font-size: 12px; }
+  /* Findings / Full report tabs: pure CSS (radio buttons), so the report still needs no script */
+  .viewtab { position: absolute; opacity: 0; pointer-events: none; }
+  .tabs { display: flex; gap: 4px; padding: 10px 40px 0; background: #24292f; }
+  .tabs label { padding: 8px 18px; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: 600;
+                color: #c9d1d9; background: #32383f; }
+  #v-find:checked ~ .tabs label[for=v-find], #v-full:checked ~ .tabs label[for=v-full] { background: #fff; color: var(--ink); }
+  #v-find:checked ~ #full-report { display: none; }
+  #v-full:checked ~ #findings { display: none; }
+  #findings { padding: 20px 40px 60px; max-width: 980px; font-size: 16px; line-height: 1.6; }
+  #findings h2 { font-size: 22px; margin-top: 8px; border: 0; }
+  .verdict { border-radius: 8px; padding: 14px 18px; margin: 12px 0 24px; }
+  .verdict.good { background: #dafbe1; border: 1px solid #a7e3b5; } .verdict.bad { background: #ffebe9; border: 1px solid #f5b5ae; }
+  .verdict b { font-size: 18px; display: block; margin-bottom: 4px; }
+  .verdict p { margin: 2px 0; }
+  .fcard { border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; margin: 14px 0; }
+  .fcard h3 { margin: 0 0 6px; font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+  .fcard h3 a { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .fcard ul { margin: 0; padding-left: 20px; } .fcard li { margin: 6px 0; }
+  .fcard li.chrome-i::marker { color: var(--chrome); } .fcard li.edge-i::marker { color: var(--edge); }
+  blockquote { margin: 4px 0 2px; padding: 6px 12px; background: var(--bg); border-left: 4px solid var(--line);
+               font-size: 15px; word-break: break-word; }
+  @media print { .tabs { display: none; } #findings, #full-report { display: block !important; } #findings { page-break-after: always; } }
   @media print { nav { display: none; } th { position: static; } details { display: block; } }
 </style>
 </head>
@@ -52,6 +74,29 @@
   <h1>BrowseRecon: Chrome vs Edge comparative analysis of browser evidence</h1>
   <p>Case <b>{{ case.case_id }}</b> · Examiner {{ case.examiner }} · Report generated {{ generated_utc }} (UTC) · BrowseRecon {{ tool_version }}</p>
 </header>
+<input type="radio" name="view" id="v-find" class="viewtab" checked>
+<input type="radio" name="view" id="v-full" class="viewtab">
+<div class="tabs"><label for="v-find">Findings (plain English)</label><label for="v-full">Full technical report</label></div>
+
+<section id="findings">
+<h2>What we found</h2>
+<p class="note">A short summary for any reader. Every point comes from the evidence in this case; the
+<i>Full technical report</i> tab shows where each one comes from, with file locations and hashes. All times are UTC.</p>
+{% set fi = findings.integrity %}
+<div class="verdict {{ 'good' if fi.ok else 'bad' }}">
+  <b>{{ "The evidence can be trusted" if fi.ok else "Check the evidence before relying on it" }}</b>
+  {% for l in fi.lines %}<p>{{ l }}</p>{% endfor %}
+  {% if fi.problems %}<p class="note">To look at: {% for p in fi.problems %}{{ p }}{% if not loop.last %} · {% endif %}{% endfor %}. <a href="#soundness" onclick="document.getElementById('v-full').checked=true">Why ›</a></p>{% endif %}
+</div>
+{% for c in findings.cards %}
+<div class="fcard">
+  <h3>{{ c.title }} {% if c.ref %}<a href="{{ c.ref }}" onclick="document.getElementById('v-full').checked=true">details ›</a>{% endif %}</h3>
+  <ul>{% for i in c["items"] %}<li class="{{ i.browser ~ '-i' if i.browser }}">{{ i.text }}{% if i.quote %}<blockquote>{{ i.quote }}</blockquote>{% endif %}</li>{% endfor %}</ul>
+</div>
+{% endfor %}
+</section>
+
+<div id="full-report">
 <nav>
   <a href="#case">Case</a><a href="#soundness">Soundness</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
   <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#aichat">AI chat</a><a href="#keywords">Keywords</a><a href="#hindsight">Hindsight</a>
@@ -309,7 +354,15 @@ short, so a process found only by psscan is still examined. Processes that had a
 </table></details>
 <p class="note">This report's own SHA-256 is recorded as the final custody entry (action <code>report.generate</code>).</p>
 </main>
+</div>
 <script>
+// A link straight to a technical section (report.html#memory) opens the Full technical report tab.
+(function () {
+  function show() { var t = location.hash && document.getElementById(location.hash.slice(1));
+    if (t && document.getElementById('full-report').contains(t)) { document.getElementById('v-full').checked = true; t.scrollIntoView(); } }
+  window.addEventListener('hashchange', show); show();
+})();
+
 (function () {
   var b = document.getElementById("fBrowser"), e = document.getElementById("fEvent"),
       t = document.getElementById("fText"), c = document.getElementById("fCount");
