@@ -74,7 +74,7 @@ To get the data itself, `browserecon export --case D:\cases\C001` (also run at t
   `02_browsing`, `03_ai_chat`, `04_keywords`, `05_memory`, `06_disk`, `07_integrity`), with a
   README and `SHA256SUMS.txt`.
 
-Tabs with no data are left out. Both files are hashed in the chain of custody. `--format xlsx`
+Tabs for steps that were not run (memory, disk) are left out. Both files are hashed in the chain of custody. `--format xlsx`
 or `--format zip` writes only one.
 
 Step by step:
