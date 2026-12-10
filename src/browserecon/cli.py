@@ -186,6 +186,48 @@ def cmd_disk(args, case: Case | None = None) -> int:
     return 0
 
 
+def cmd_image(args, case: Case | None = None) -> int:
+    from . import imaging
+    if args.list:
+        print(imaging.list_sources())
+        return 0
+    if not (args.case and args.source and args.out):
+        print("Error: --case, --source and --out are needed (or use --list)", file=sys.stderr)
+        return 2
+    case = case or _case(args)
+    last = [-1]
+
+    def progress(done, total):
+        pct = int(done * 100 / total) if total else 100
+        if pct // 5 != last[0]:
+            last[0] = pct // 5
+            print(f"  {pct:3d}%  {done / 2**20:,.0f} / {total / 2**20:,.0f} MiB", flush=True)
+
+    try:
+        res = imaging.acquire_image(case, args.source, args.out, fmt=args.format, use_vss=args.vss,
+                                    description=args.description or "", progress=progress)
+    except imaging.ImagingError as exc:
+        case.custody.log("image.refused", details={"reason": str(exc)}, level="WARN")
+        print(f"Imaging refused: {exc}", file=sys.stderr)
+        return 3
+    if res["format"] == "raw":
+        print(f"Image: {res['path']}  ({res['bytes']:,} bytes)")
+        print(f"  SHA-256 {res['sha256']}\n  MD5     {res['md5']}")
+        print(f"  verified: {'yes, re-hash matches' if res['verified'] else 'NO - re-hash differs'}")
+        if res["bad_sectors"]:
+            print(f"  unreadable sectors written as zeros: {sum(n for _, n in res['bad_sectors'])}")
+        image = res["path"]
+    else:
+        print("E01 files: " + ", ".join(res["files"]))
+        image = res["files"][0] if res["files"] else None
+    if args.analyse and image:
+        args.disk_image = image
+        for k in ("offset", "no_slack", "no_unallocated", "recover_realloc"):
+            setattr(args, k, getattr(args, k, None) or (None if k == "offset" else False))
+        cmd_disk(args, case)
+    return 0 if res.get("verified", True) else 1
+
+
 def cmd_report(args, case: Case | None = None) -> int:
     from .report.render import render
     case = case or _case(args)
@@ -331,6 +373,22 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-unallocated", action="store_true", help="Skip the unallocated-space scan")
     sp.add_argument("--recover-realloc", action="store_true", help="Also icat reallocated MFT entries")
     sp.set_defaults(func=cmd_disk)
+
+    sp = sub.add_parser("image", help="Make a disk / volume image (raw dd, or E01 with ewfacquire) for the disk step")
+    sp.add_argument("--case", help="Case folder path, or case ID with --case-dir")
+    sp.add_argument("--case-dir", help="Parent folder holding cases")
+    sp.add_argument("--examiner", help="Examiner performing this step (defaults to the case examiner)")
+    sp.add_argument("--list", action="store_true", help="List disks and volumes to choose --source")
+    sp.add_argument("--source", help="Disk number (1), PhysicalDrive1, a volume (E:), or an image/VHD file")
+    sp.add_argument("--out", help="Image file to create, on a different drive from the source")
+    sp.add_argument("--format", choices=["raw", "e01"], default="raw",
+                    help="raw (built in, dd-style) or e01 (needs ewfacquire from libewf on PATH)")
+    sp.add_argument("--vss", action="store_true",
+                    help="Image a Volume Shadow Copy of the --source volume (live C:, admin)")
+    sp.add_argument("--description", help="Text stored with the image (e.g. exhibit number)")
+    sp.add_argument("--analyse", action="store_true", help="Run the Sleuth Kit disk step on the new image")
+    sp.add_argument("--offset", type=int, help="With --analyse: partition start sector")
+    sp.set_defaults(func=cmd_image)
 
     sp = sub.add_parser("report", help="Generate the HTML report")
     case_args(sp)

@@ -91,6 +91,19 @@ def detect_sleuthkit() -> Dep:
     return Dep("sleuthkit", bool(fls), ver, fls, "Install The Sleuth Kit and add its bin folder to PATH")
 
 
+def detect_ewfacquire() -> Dep:
+    exe = shutil.which("ewfacquire")
+    ver = None
+    if exe:
+        try:
+            out = subprocess.run([exe, "-V"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+            ver = (out.stdout or out.stderr).strip().splitlines()[0] if (out.stdout or out.stderr) else None
+        except Exception:
+            ver = None
+    return Dep("ewfacquire", bool(exe), ver, exe,
+               "Optional, for 'image --format e01': libewf ewftools (Windows builds: github.com/alpine-sec/ewf-tools)")
+
+
 def detect_core() -> dict[str, Dep]:
     return {
         "jinja2": Dep("jinja2", _module_available("jinja2"), _pkg_version("jinja2", "Jinja2")),
@@ -103,4 +116,5 @@ def detect_all() -> dict[str, Dep]:
     deps["hindsight"] = detect_hindsight()
     deps["volatility3"] = detect_volatility()
     deps["sleuthkit"] = detect_sleuthkit()
+    deps["ewfacquire"] = detect_ewfacquire()
     return deps

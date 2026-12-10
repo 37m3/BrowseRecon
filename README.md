@@ -89,6 +89,7 @@ browserecon acquire --case D:\cases\C001 [--browser chrome|edge|both] [--profile
 browserecon parse   --case D:\cases\C001                       # Hindsight on every profile
 browserecon compare --case D:\cases\C001                       # comparison table + timeline
 browserecon memory  --case D:\cases\C001 --image mem.raw       # optional, Volatility 3
+browserecon image   --case D:\cases\C001 --source 1 --out E:\img\disk1.raw  # optional, make a disk image
 browserecon disk    --case D:\cases\C001 --image disk.dd       # optional, The Sleuth Kit
 browserecon verify  --case D:\cases\C001                       # re-hash evidence + check custody chain
 browserecon report  --case D:\cases\C001
@@ -250,7 +251,35 @@ All are detected at run time. If one is missing the step is skipped, logged, and
   Slack-space results are fragments and should be treated as leads. E01 images need a TSK build
   with libewf; otherwise convert to raw first.
 
-Capturing test images on a lab VM: RAM with WinPmem or DumpIt, disk with FTK Imager.
+### Disk imaging (`browserecon image`)
+
+BrowseRecon can make the disk image that the Sleuth Kit step reads. Run it from an Administrator
+prompt:
+
+```powershell
+browserecon image --list                                             # disks and volumes
+browserecon image --case D:\cases\C001 --source 1 --out E:\img\disk1.raw --analyse
+browserecon image --case D:\cases\C001 --source C: --vss --out E:\img\c.raw  # live system drive
+browserecon image --case D:\cases\C001 --source 1 --out E:\img\disk1 --format e01
+```
+
+`--source` is a disk number (`1` = `\\.\PhysicalDrive1`), a volume (`E:`), or a file such as a
+mounted-elsewhere `.vhd`. The built-in imager writes a raw (dd) image the way dd / dc3dd do: the
+source is opened read-only, SHA-256 and MD5 are computed while reading, unreadable sectors are
+written as zeros and listed, and the finished image is hashed again and must match. It refuses to
+overwrite a file, to write onto the volume being imaged, or to start without enough free space.
+The image is set read-only and gets a `<image>.json` sidecar; the details go into the chain of
+custody (`image.start`, `image.done`), `output/disk/image_acquisition.json`, report section 11 and
+the export. `--vss` images a Volume Shadow Copy of a live volume (a frozen snapshot) and deletes the
+copy afterwards. `--analyse` runs the `disk` step on the new image.
+
+`--format e01` hands the job to `ewfacquire` from the open-source libewf project (LGPL) if it is on
+PATH, for a compressed EnCase (E01) image with the case number and examiner stored inside. Windows
+builds: [alpine-sec/ewf-tools](https://github.com/alpine-sec/ewf-tools). The Sleuth Kit reads E01
+only if it was built with libewf; the raw format always works. `browserecon deps` shows whether
+ewfacquire was found.
+
+Capturing RAM on a lab VM: WinPmem or DumpIt. FTK Imager also works for disks if preferred.
 
 ## Tests
 
@@ -264,10 +293,10 @@ pip install -e .[dev]
 pytest
 ```
 
-65 tests using synthetic profiles built with real Chromium table names (no personal data).
+80 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
-report rendering, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test
+report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), and Hindsight / Volatility / TSK with their subprocess calls mocked. One test
 runs the real Sleuth Kit on a small FAT image if `fls`, `icat` and mtools are installed.
 
 Manual end-to-end check on a Windows VM: install both browsers, browse a few known sites in each

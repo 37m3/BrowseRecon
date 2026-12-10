@@ -137,6 +137,13 @@ def build_tables(case: Case) -> list[Table]:
     disk = d.get("disk") or {}
     tables.append(_dicts("Deleted files", "06_disk/deleted_files.csv", disk.get("deleted") or [],
                          "Deleted browser files found in the disk image."))
+    acq = d.get("image_acq")
+    if acq:
+        keys = ["source", "read_from", "vss", "format", "path", "files", "bytes", "sha256", "md5",
+                "verify_sha256", "verified", "bad_sectors", "started_utc", "finished_utc", "examiner", "description"]
+        tables.append(Table("Disk image acquisition", "06_disk/image_acquisition.csv", ["Field", "Value"],
+                            [[k, _cell(acq.get(k))] for k in keys if k in acq],
+                            "How the disk image was made (browserecon image) and its hashes."))
 
     # 7. Integrity
     tables.append(_dicts("Soundness", "07_integrity/soundness.csv", (d.get("soundness") or {}).get("items", []),
