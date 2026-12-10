@@ -225,6 +225,11 @@ Capturing test images on a lab VM: RAM with WinPmem or DumpIt, disk with FTK Ima
 
 ## Tests
 
+`sample_report.html` is a full report built from the synthetic test profiles
+(`python tests/fixtures/make_profiles.py <dir>`, then `run-all --source-root <dir>`). It holds no
+real data. Hindsight cannot parse the minimal synthetic History schema, so soundness check S8 shows
+WARN there; on real profiles (lab VM cases FINAL-001, DEMO-002) all Hindsight cross-checks match.
+
 ```bash
 pip install -e .[dev]
 pytest

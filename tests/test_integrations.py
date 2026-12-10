@@ -199,7 +199,9 @@ def test_tools_found_next_to_interpreter(tmp_path, monkeypatch):
     monkeypatch.setattr(deps.sys, "executable", str(tmp_path / "python"))
     monkeypatch.setenv("PATH", "")
     monkeypatch.delenv("BROWSERECON_HINDSIGHT", raising=False)
-    assert deps._which("hindsight") == str(exe)
+    found = deps._which("hindsight")
+    # Windows adds the PATHEXT spelling (hindsight.EXE): compare case-insensitively there
+    assert found and __import__("os").path.normcase(found) == __import__("os").path.normcase(str(exe))
 
 
 def test_urlscan_stream_length_multiple_of_chunk():
