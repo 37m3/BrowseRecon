@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import subprocess
 import sys
 from collections import Counter
@@ -40,7 +41,11 @@ def _vol_cmd(exe: str | None) -> list[str]:
 
 
 def _run(cmd: list[str], timeout: int) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    # Volatility prints file names (e.g. mapped files with non-Latin characters); on a Windows console
+    # code page that raised UnicodeEncodeError and stopped the plugin part way, so force UTF-8 output.
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          timeout=timeout, env=env)
 
 
 def parse_pslist_json(text: str, found_by: str = "pslist") -> list[dict]:
@@ -141,12 +146,15 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
         cmd = base + ["-o", str(dump_dir), plugin, "--pid", str(p["pid"]), "--dump"]
         r = _run(cmd, timeout)
         dumps = sorted(dump_dir.glob(f"pid.{p['pid']}.*"))
-        if r.returncode != 0 or not dumps:
+        if not dumps:
             p["status"] = "dump_failed"
-            log.log("memory.dump.failed", details={"pid": p["pid"], "stderr": r.stderr[-1000:]}, level="WARN")
-            for d in dumps:
-                d.unlink()
+            log.log("memory.dump.failed", details={"pid": p["pid"], "returncode": r.returncode,
+                                                  "stderr": (r.stderr or "")[-1000:]}, level="WARN")
             continue
+        if r.returncode != 0:     # stopped part way: scan what was written, and say so
+            log.log("memory.dump.partial", details={"pid": p["pid"], "returncode": r.returncode,
+                                                   "files": len(dumps), "stderr": (r.stderr or "")[-1000:]},
+                    level="WARN")
         p_urls: Counter = Counter()
         p_kw: Counter = Counter()
         p_bytes = 0
@@ -185,7 +193,7 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
                     details={"pid": p["pid"], "regions": len(dumps), "bytes": p_bytes,
                              "unique_urls": len(p_urls), "kept": False,
                              "note": "region files hashed only when kept (--keep-dumps)"})
-        p["status"] = "ok"
+        p["status"] = "ok" if r.returncode == 0 else "partial"
 
     csv_path = out_dir / "memory_urls.csv"
     with open(csv_path, "w", newline="", encoding="utf-8") as fh:

@@ -205,3 +205,22 @@ def test_urlscan_stream_length_multiple_of_chunk():
     assert len(data) == 8192
     urls, _ = scan_stream(io.BytesIO(data), chunk=4096)
     assert "https://edge.example.org/tail" in urls
+
+
+def test_volatility_partial_dump_is_scanned(case, tmp_path, monkeypatch):
+    img = tmp_path / "mem.raw"; img.write_bytes(b"\x00" * 16)
+    monkeypatch.setattr(volatility, "detect_volatility", lambda: Dep("volatility3", True, "2.x", "vol"))
+
+    def fake_run(cmd, timeout):
+        if "windows.pslist.PsList" in cmd:
+            return SimpleNamespace(returncode=0, stdout=json.dumps([{"PID": 7, "ImageFileName": "msedge.exe"}]), stderr="")
+        if "--pid" in cmd:
+            (__import__("pathlib").Path(cmd[cmd.index("-o") + 1]) / "pid.7.vad.0x1-0x2.dmp").write_bytes(
+                b"\x00https://partial.example.org/\x00")
+            return SimpleNamespace(returncode=1, stdout="", stderr="UnicodeEncodeError")
+        return SimpleNamespace(returncode=0, stdout="[]", stderr="")
+    monkeypatch.setattr(volatility, "_run", fake_run)
+    res = volatility.run(case, img)
+    assert res["processes"][0]["status"] == "partial" and res["browsers"]["edge"]["unique_urls"] == 1
+    actions = [json.loads(l)["action"] for l in case.custody_path.open()]
+    assert "memory.dump.partial" in actions
