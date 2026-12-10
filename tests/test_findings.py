@@ -54,7 +54,8 @@ def test_findings_ai_prompts_from_disk_and_ram():
     assert any("memory (RAM)" in i["text"] for i in ai["items"])
     assert f["integrity"]["ok"] is True
     mem = next(c for c in f["cards"] if c["title"] == "Computer memory (RAM)")
-    assert "975 web addresses" in mem["items"][0]["text"]
+    assert "975 different web addresses" in mem["items"][0]["text"]
+    assert "not all pages that were visited" in mem["items"][-1]["text"]
 
 
 def test_findings_flags_broken_evidence():
@@ -76,7 +77,18 @@ def test_findings_memory_browser_not_selected():
             "chrome": {"unique_urls": 975, "examined": 10, "not_selected": 0},
             "edge": {"unique_urls": 0, "examined": 0, "not_selected": 21}}}}
     mem = next(c for c in build_findings(d, [])["cards"] if c["title"] == "Computer memory (RAM)")
-    chrome, edge = mem["items"]
-    assert "975 web addresses" in chrome["text"]
+    chrome, edge = mem["items"][:2]
+    assert "975 different web addresses" in chrome["text"]
     assert "not examined in this memory run" in edge["text"] and "21 processes" in edge["text"]
     assert "0 web addresses" not in edge["text"]
+
+
+def test_findings_first_visit_and_stale_search():
+    d = {"comparison": {"rows": [{"artifact": "history"}], "extensions": {}},
+         "aichat": {"profiles": {"edge/Default": {
+             "summary": {"services": ["ChatGPT"], "visits": 2, "conversations": 1},
+             "history": [{"utc": "2026-12-10T02:04:20.000Z"}],
+             "conversations": [{"first_utc": "2026-12-10T02:04:37.540Z"}], "typed_text": []}}}}
+    cards = {c["title"]: c for c in build_findings(d, [])["cards"]}
+    assert "first visit on 10 Dec 2026, 02:04 UTC" in cards["AI chatbot use"]["items"][0]["text"]
+    assert "Not checked" in cards["What was searched for"]["items"][0]["text"]

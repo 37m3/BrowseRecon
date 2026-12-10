@@ -106,6 +106,7 @@ def _integrity(d: dict) -> dict:
         lines.append("The log of steps taken has been altered or is incomplete.")
     if summ:
         lines.append(f"Forensic good-practice checks: {summ.get('pass', 0)} passed"
+                     + (f", {summ['design']} more met by the tool's design" if summ.get("design") else "")
                      + (f", {_plural(summ['warn'], 'needs', 'need')} a closer look" if summ.get("warn") else "")
                      + (f", {summ.get('fail', 0)} failed" if summ.get("fail") else "") + ".")
     if summ.get("fail"):
@@ -131,13 +132,13 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
         if not s.get("services"):
             continue
         convs = entry.get("conversations", [])
-        first = min((c.get("first_utc") for c in convs if c.get("first_utc")), default=None)
-        firsts = [h.get("utc") for h in entry.get("history", []) if h.get("utc")]
-        first = first or (min(firsts) if firsts else None)
+        firsts = [h.get("utc") for h in entry.get("history", []) if h.get("utc")] + \
+                 [c.get("first_utc") for c in convs if c.get("first_utc")]
+        first = min(firsts) if firsts else None
         ai_items.append({"browser": bp.split("/")[0], "text":
             f"{_bname(bp)} was used to visit {', '.join(s['services'])}: "
             f"{_plural(s.get('visits', 0), 'page visit')}, {_plural(s.get('conversations', 0), 'conversation')}"
-            + (f", first on {when(first)}" if first else "") + "."})
+            + (f", first visit on {when(first)}" if first else "") + "."})
         for t in _dedupe_texts([x.get("text", "") for x in entry.get("typed_text", [])]):
             src = next(x for x in entry["typed_text"] if x.get("text", "").strip() == t)
             ai_items.append({"browser": bp.split("/")[0], "quote": t, "text":
@@ -171,6 +172,10 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
         if not items:
             items = [{"text": "No search terms were found in either browser."}]
         cards.append({"title": "What was searched for", "ref": "#timeline", "items": items})
+    elif comparison:
+        cards.append({"title": "What was searched for", "ref": "#compare", "items": [{"text":
+            "Not checked: this case was analysed with an older BrowseRecon that did not read search terms. "
+            "Run browserecon compare on the case again, then rebuild the report."}]})
 
     # --- browsing ----------------------------------------------------------------------------
     items = []
@@ -196,7 +201,7 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
             target = re.search(r"target=(.*?) bytes=", e.get("detail") or "")
             items.append({"browser": e["browser"], "text":
                 f"{_bname(e['browser'])} downloaded a file on {when(e['utc'])}"
-                + (f" from {_host(e.get('url'))}" if _host(e.get("url")) else "")
+                + (f", started from a page on {_host(e.get('url'))}" if _host(e.get("url")) else "")
                 + (f", saved as {target.group(1)}" if target and target.group(1) not in ("", "None") else "") + "."})
         if len(downloads) > 15:
             items.append({"text": f"… and {len(downloads) - 15} more in the timeline."})
@@ -243,9 +248,14 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
                 items.append({"browser": b, "text": f"{_bname(b)}: no running {_bname(b)} process could be "
                               f"examined in this memory image."})
             else:
-                items.append({"browser": b, "text": f"{_bname(b)}: {_plural(v.get('unique_urls', 0), 'web address', 'web addresses')} "
-                              f"found in memory. Memory can hold private-window (Incognito / InPrivate) "
-                              f"browsing that is never saved to disk."})
+                top = ", ".join(d for d, _ in (v.get("top_domains") or [])[:3])
+                items.append({"browser": b, "text": f"{_bname(b)}: {_plural(v.get('unique_urls', 0), 'different web address', 'different web addresses')} "
+                              f"appear in its memory" + (f" (most common: {top})" if top else "") + "."})
+        if any(v.get("examined", 1) for v in (mem.get("browsers") or {}).values()):
+            items.append({"text": "These are not all pages that were visited: most are addresses the browser and "
+                                  "websites use internally (scripts, settings, standards). Memory can also hold "
+                                  "private-window (Incognito / InPrivate) browsing, which is never saved to disk, "
+                                  "so the full list is worth checking for sites that are missing from the history."})
         cards.append({"title": "Computer memory (RAM)", "ref": "#memory", "items": items})
     disk = d.get("disk") or {}
     if disk.get("status") == "ran":
