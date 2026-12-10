@@ -79,8 +79,11 @@ def test_volatility_end_to_end_mocked(case, tmp_path, monkeypatch):
             return SimpleNamespace(returncode=0, stdout=pslist, stderr="")
         if "windows.psscan.PsScan" in cmd:
             return SimpleNamespace(returncode=0, stdout=psscan, stderr="")
-        assert "windows.vadinfo.VadInfo" in cmd and "--dump" in cmd
         pid = cmd[cmd.index("--pid") + 1]
+        if pid == "200":      # found only by psscan -> BrowseRecon's own plugin
+            assert "browserecon_vads.ScanVadDump" in cmd and cmd[cmd.index("-p") + 1].endswith("volplugins")
+        else:
+            assert "windows.vadinfo.VadInfo" in cmd and "--dump" in cmd
         dumped.append(pid)
         out = __import__("pathlib").Path(cmd[cmd.index("-o") + 1])
         url = b"https://private.example.com/incognito" if pid == "200" else b"https://bank.example.net/"
@@ -95,6 +98,8 @@ def test_volatility_end_to_end_mocked(case, tmp_path, monkeypatch):
     assert procs[90]["status"] == "exited" and procs[200]["found_by"] == ["psscan"]
     assert procs[100]["found_by"] == ["pslist", "psscan"] and procs[100]["dump_files"] == 2
     assert procs[100]["urls"] == 1                                    # same URL in two regions counted once
+    assert procs[200]["dump_plugin"] == "browserecon_vads.ScanVadDump"
+    assert (volatility.PLUGIN_DIR / "browserecon_vads.py").exists()
     assert res["keywords"]["matches"] == {"chrome": {"chain of custody": 0}, "edge": {"chain of custody": 1}}
     assert "Write a poem about chain of custody" in res["keywords"]["hits"][0]["context"]
     assert res["keywords"]["hits"][0]["region"] == "pid.200.vad.0x20000-0x2ffff.dmp"

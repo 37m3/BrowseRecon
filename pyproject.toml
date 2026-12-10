@@ -22,7 +22,7 @@ browserecon = "browserecon.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-browserecon = ["report/templates/*.j2"]
+browserecon = ["report/templates/*.j2", "integrations/volplugins/*.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

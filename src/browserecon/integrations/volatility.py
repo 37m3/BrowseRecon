@@ -84,6 +84,10 @@ def merge_process_lists(*lists: list[dict]) -> list[dict]:
 
 
 DUMP_PLUGINS = {"vad": "windows.vadinfo.VadInfo", "memmap": "windows.memmap.Memmap"}
+# Processes found only by psscan cannot be reached with --pid by vadinfo/memmap (they look the PID up
+# in pslist), so they are dumped with BrowseRecon's own small plugin (pool scan + vadinfo's dump).
+PLUGIN_DIR = Path(__file__).resolve().parent / "volplugins"
+SCAN_PLUGIN = "browserecon_vads.ScanVadDump"
 
 
 def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int | None = None,
@@ -143,7 +147,12 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
     kw_rows: list[dict] = []
     kw_counts: dict[str, dict[str, int]] = {b: {k: 0 for k in keywords or []} for b in ("chrome", "edge")}
     for p in live:
-        cmd = base + ["-o", str(dump_dir), plugin, "--pid", str(p["pid"]), "--dump"]
+        if p["found_by"] == ["psscan"]:
+            p["dump_plugin"] = SCAN_PLUGIN
+            cmd = base + ["-p", str(PLUGIN_DIR), "-o", str(dump_dir), SCAN_PLUGIN, "--pid", str(p["pid"])]
+        else:
+            p["dump_plugin"] = plugin
+            cmd = base + ["-o", str(dump_dir), plugin, "--pid", str(p["pid"]), "--dump"]
         r = _run(cmd, timeout)
         dumps = sorted(dump_dir.glob(f"pid.{p['pid']}.*"))
         if not dumps:
