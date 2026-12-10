@@ -136,6 +136,11 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
   downloaded TSK 4.15.0, tests 44 passed / 1 skipped (suite size at the time), READY. Hindsight/Volatility are now also found in the
   venv when it is not activated.
 
+- IMG-001 disk imaging test (2026-12-10, VM): slack.vhd mounted read-only as disk 1, `browserecon image --source 1
+  --out C:\evidence\img\slack_disk1.raw --analyse`: 67,108,864 bytes, SHA-256 d6ffcd7c...3d39a6c (matches
+  Get-FileHash), re-hash verified, no bad sectors; the disk step on the new image gave the same result as
+  SLACK-001 (slack all zero, 72,460 URLs in unallocated). E01 (ewfacquire) not tested.
+
 **Not yet tested**
 - Windows long paths (> 260 chars), E01 images, multiple OS users, Edge Legacy / very old Edge builds.
 
