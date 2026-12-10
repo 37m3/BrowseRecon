@@ -96,7 +96,8 @@
 <section id="findings">
 <h2>What we found</h2>
 <p class="note">A short summary for any reader. Every point comes from the evidence in this case; the
-<i>Full technical report</i> tab shows where each one comes from, with file locations and hashes. All times are UTC.</p>
+<i>Full technical report</i> tab shows where each one comes from, with file locations and hashes. All times are UTC.
+The data behind this report is exported to the case's <code>export</code> folder: an Excel workbook with one tab per topic and a ZIP of CSV files (<code>browserecon export</code>).</p>
 {% set fi = findings.integrity %}
 <div class="verdict {{ 'good' if fi.ok else 'bad' }}">
   <b><span class="ico">{{ "✅" if fi.ok else "⚠️" }}</span>{{ "The evidence can be trusted" if fi.ok else "Check the evidence before relying on it" }}</b>

@@ -196,6 +196,19 @@ def cmd_report(args, case: Case | None = None) -> int:
     return 0
 
 
+def cmd_export(args, case: Case | None = None) -> int:
+    from .export import export_case
+    case = case or _case(args)
+    fmts = tuple(args.format) if getattr(args, "format", None) else ("xlsx", "zip")
+    res = export_case(case, fmts)
+    for kind, f in res["files"].items():
+        print(f"Export ({kind}): {f['path']}")
+    if res.get("xlsx_skipped"):
+        print(f"  Excel export skipped: {res['xlsx_skipped']}")
+    print("  " + ", ".join(f"{k} {n}" for k, n in res["tables"].items()))
+    return 0
+
+
 def cmd_run_all(args) -> int:
     case_root = Path(args.case_dir) / args.case_id
     case = Case(case_root) if (case_root / "case.json").exists() else \
@@ -218,6 +231,11 @@ def cmd_run_all(args) -> int:
         cmd_disk(args, case)
     v = cmd_verify(args, case)
     cmd_report(args, case)
+    try:
+        cmd_export(args, case)
+    except Exception as exc:              # the export is a convenience; never fail the run on it
+        case.custody.log("export.error", details={"error": repr(exc)}, level="ERROR")
+        print(f"  export failed: {exc!r}")
     return v or rc
 
 
@@ -312,7 +330,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--timeline-limit", type=int, default=3000, help="Max timeline rows in HTML (0 = all)")
     sp.set_defaults(func=cmd_report)
 
-    sp = sub.add_parser("run-all", help="init (if needed), acquire, parse, compare, [memory], [disk], verify, report")
+    sp = sub.add_parser("export", help="Export all results: Excel workbook (one tab per topic) + ZIP of CSV folders")
+    case_args(sp)
+    sp.add_argument("--format", action="append", choices=["xlsx", "zip"],
+                    help="Only this format (repeatable). Default: both")
+    sp.set_defaults(func=cmd_export)
+
+    sp = sub.add_parser("run-all", help="init (if needed), acquire, parse, compare, [memory], [disk], verify, report, export")
     sp.add_argument("--case-id", required=True)
     sp.add_argument("--examiner", required=True)
     sp.add_argument("--case-dir", required=True)

@@ -62,6 +62,21 @@ websites visited, downloads, add-ons someone installed, keyword hits, and memory
 Each finding has a *details* link to the **Full technical report** tab, which holds the numbered
 sections with file locations, hashes and the chain of custody. Printing shows both.
 
+To get the data itself, `browserecon export --case D:\cases\C001` (also run at the end of
+`run-all`) writes to `<case>\export\`:
+
+* `C001_export.xlsx`: one Excel workbook. A *Contents* tab links to one tab per topic: Summary
+  (plain-English findings), Comparison, Timeline, Searches, Visits, Downloads, Cookies, Bookmarks,
+  Extensions, AI conversations, AI typed prompts, AI site storage, Keyword hits, Memory keyword
+  hits / URLs / processes, Deleted files, Soundness, Evidence files, Chain of custody. Headings
+  are frozen, every tab has filters, and Chrome / Edge rows are tinted.
+* `C001_export.zip`: the same tables as UTF-8 CSV in numbered folders (`01_summary`,
+  `02_browsing`, `03_ai_chat`, `04_keywords`, `05_memory`, `06_disk`, `07_integrity`), with a
+  README and `SHA256SUMS.txt`.
+
+Tabs with no data are left out. Both files are hashed in the chain of custody. `--format xlsx`
+or `--format zip` writes only one.
+
 Step by step:
 
 ```powershell
