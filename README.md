@@ -149,11 +149,16 @@ browserecon memory --case D:\cases\C001 --image mem.raw --keyword "words from a 
   conversation IDs and titles (History), session cookie names, and what those sites stored in
   Local Storage, Session Storage and IndexedDB. LevelDB folders are read with a built-in, read-only
   reader that also decompresses Snappy blocks and shows overwritten or deleted values still on disk.
+* Edge only: Edge saves text typed into fields on web pages in `Web Data`
+  (`autofill_edge_field_values` joined to `autofill_edge_field_client_info` for the site and the
+  field label). `aichat` reports those entries for AI sites as typed prompts, with the time first
+  entered. In testing, the full ChatGPT prompt was there ("Chat with ChatGPT" field on chatgpt.com).
+  Chrome keeps no such record.
 * `search` scans every file in the profile copies (and decoded LevelDB records) for each keyword,
   as UTF-8 and UTF-16LE, case-insensitive, with context. `--keywords-file` takes one keyword per line.
 * `memory --keyword` runs the same search inside each Chrome/Edge process dump. A prompt typed into a
   web chatbot is sent to the provider's servers; while the tab is open it is usually still in RAM.
-* Output: `output/analysis/ai_chat.json`, `ai_conversations.csv`, `keyword_hits.csv`,
+* Output: `output/analysis/ai_chat.json`, `ai_conversations.csv`, `ai_typed_text.csv`, `keyword_hits.csv`,
   `output/memory/memory_keyword_hits.csv`; report sections 7 and 8. `run-all` accepts `--keyword` too.
 
 ## Forensic soundness
