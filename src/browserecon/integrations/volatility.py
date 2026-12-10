@@ -92,7 +92,7 @@ SCAN_PLUGIN = "browserecon_vads.ScanVadDump"
 
 def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int | None = None,
         timeout: int = 7200, keywords: list[str] | None = None, dump_method: str = "vad",
-        psscan: bool = True) -> dict:
+        psscan: bool = True, browsers: list[str] | None = None, pids: list[int] | None = None) -> dict:
     log = case.custody
     image = Path(image)
     dep = detect_volatility()
@@ -135,7 +135,17 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
     for p in procs:
         if p.get("exit_time"):
             p["status"] = "exited"
-    live = [p for p in procs if not p.get("exit_time")]
+    live = []
+    for p in procs:
+        if p.get("exit_time"):
+            continue
+        if (browsers and p["browser"] not in browsers) or (pids and p["pid"] not in pids):
+            p["status"] = "not selected"
+            continue
+        live.append(p)
+    if browsers or pids:
+        log.log("memory.selection", details={"browsers": browsers, "pids": pids,
+                                            "selected": [p["pid"] for p in live]})
     if max_pids:
         live = live[:max_pids]
     plugin = DUMP_PLUGINS[dump_method]
@@ -223,6 +233,7 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
     summary = {
         "status": "ran", "image": str(image), "image_sha256": img_hash, "version": dep.version,
         "dump_method": dump_method, "plugin": plugin,
+        "selection": {"browsers": browsers, "pids": pids} if (browsers or pids) else None,
         "processes": procs,
         "browsers": {b: {"unique_urls": len(c), "top_domains": top_domains(c, 20)}
                      for b, c in per_browser.items()},

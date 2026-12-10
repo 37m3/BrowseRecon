@@ -107,7 +107,8 @@ def cmd_memory(args, case: Case | None = None) -> int:
     kws = load_keywords(getattr(args, "keyword", None), getattr(args, "keywords_file", None))
     res = volatility.run(case, args.memory_image, keep_dumps=args.keep_dumps, max_pids=args.max_pids,
                          keywords=kws or None, dump_method=getattr(args, "dump_method", "vad"),
-                         psscan=not getattr(args, "no_psscan", False))
+                         psscan=not getattr(args, "no_psscan", False),
+                         browsers=getattr(args, "mem_browser", None), pids=getattr(args, "pid", None))
     if res["status"] != "ran":
         print(f"Memory analysis {res['status']}: {res.get('reason')}")
         (case.out("memory") / "memory_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
@@ -283,6 +284,9 @@ def build_parser() -> argparse.ArgumentParser:
                          "including kernel pages shared by all processes")
     sp.add_argument("--no-psscan", action="store_true",
                     help="Use only windows.pslist to find processes (faster, can miss some)")
+    sp.add_argument("--browser", dest="mem_browser", action="append", choices=["chrome", "edge"],
+                    help="Only dump this browser's processes (repeatable); all are still listed")
+    sp.add_argument("--pid", type=int, action="append", help="Only dump these PIDs (repeatable)")
     keyword_args(sp)
     sp.set_defaults(func=cmd_memory)
 

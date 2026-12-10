@@ -229,3 +229,22 @@ def test_volatility_partial_dump_is_scanned(case, tmp_path, monkeypatch):
     assert res["processes"][0]["status"] == "partial" and res["browsers"]["edge"]["unique_urls"] == 1
     actions = [json.loads(l)["action"] for l in case.custody_path.open()]
     assert "memory.dump.partial" in actions
+
+
+def test_volatility_browser_selection(case, tmp_path, monkeypatch):
+    img = tmp_path / "mem.raw"; img.write_bytes(b"\x00" * 16)
+    monkeypatch.setattr(volatility, "detect_volatility", lambda: Dep("volatility3", True, "2.x", "vol"))
+    dumped = []
+
+    def fake_run(cmd, timeout):
+        if "windows.pslist.PsList" in cmd:
+            return SimpleNamespace(returncode=0, stdout=json.dumps([{"PID": 1, "ImageFileName": "msedge.exe"},
+                                                                     {"PID": 2, "ImageFileName": "chrome.exe"}]), stderr="")
+        if "--pid" in cmd:
+            pid = cmd[cmd.index("--pid") + 1]; dumped.append(pid)
+            (__import__("pathlib").Path(cmd[cmd.index("-o") + 1]) / f"pid.{pid}.vad.0x1-0x2.dmp").write_bytes(b"x")
+        return SimpleNamespace(returncode=0, stdout="[]", stderr="")
+    monkeypatch.setattr(volatility, "_run", fake_run)
+    res = volatility.run(case, img, browsers=["chrome"])
+    assert dumped == ["2"]
+    assert {p["pid"]: p["status"] for p in res["processes"]} == {1: "not selected", 2: "ok"}
