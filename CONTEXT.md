@@ -115,6 +115,11 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
   all 7 Hindsight cross-checks match. Cookies = 0 is correct (the test sites set no cookies).
 - FINAL-001 refreshed: soundness 8 pass / 2 design, all Hindsight cross-checks match.
 
+- `scripts/setup.ps1` tested in the VM: ready install -> READY (exit 0); fresh clone with -CheckOnly -> NOT READY
+  (exit 1); fresh clone with -Yes -RunTests -> created .venv, installed core + pyhindsight + volatility3,
+  downloaded TSK 4.15.0, tests 44 passed / 1 skipped, READY. Hindsight/Volatility are now also found in the
+  venv when it is not activated.
+
 **Not yet tested**
 - Windows long paths (> 260 chars), E01 images, multiple OS users, Edge Legacy / very old Edge builds.
 
