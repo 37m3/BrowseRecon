@@ -154,6 +154,14 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
   entries are better sought in unallocated disk space and memory. Carver verified on synthetic SQLite (all 33
   surviving deleted rows recovered with title/time, no false hits).
 
+- DEL-001 deletion test (2026-12-10 ~19:10 UTC, VM): opened https://example.com/?brtest-<browser>-keep and
+  ?brtest-<browser>-del in Edge and Chrome, deleted the "-del" entry from each browser's history page (single-entry
+  delete), closed both, `run-all --skip-cache` with the four markers as keywords. Result, identical for both browsers:
+  deleted page in live History 0, in History free space 0 (wiped), still found 16 times in other profile files:
+  Sessions\Session_* (6 + 3), Sessions\Tabs_* (3), Shortcuts (4). Kept page: live History 1, 9 other hits.
+  No "Clear browsing data" time recorded (single-entry delete does not set it). No disk image or memory capture
+  (time limit).
+
 **Not yet tested**
 - Windows long paths (> 260 chars), E01 images, multiple OS users, Edge Legacy / very old Edge builds.
 
