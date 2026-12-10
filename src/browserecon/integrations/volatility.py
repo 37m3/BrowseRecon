@@ -90,9 +90,57 @@ PLUGIN_DIR = Path(__file__).resolve().parent / "volplugins"
 SCAN_PLUGIN = "browserecon_vads.ScanVadDump"
 
 
+def _merge_previous(out_dir: Path, img_hash: str, procs: list[dict], keywords: list[str] | None,
+                    per_browser: dict, url_rows: list, kw_rows: list, kw_counts: dict) -> list[int]:
+    """A run limited with --browser / --pid keeps the results an earlier run got for the other
+    processes of the SAME image, so e.g. a Chrome pass and a later Edge pass end up in one summary.
+    Returns the PIDs carried over."""
+    prev_path = out_dir / "memory_summary.json"
+    if not prev_path.exists():
+        return []
+    try:
+        prev = json.loads(prev_path.read_text(encoding="utf-8"))
+    except ValueError:
+        return []
+    if prev.get("status") != "ran" or prev.get("image_sha256") != img_hash:
+        return []
+    done = {(q["pid"], q.get("create_time")): q for q in prev.get("processes", [])
+            if q.get("status") in ("ok", "partial")}
+    carried = []
+    for p in procs:
+        q = done.get((p["pid"], p.get("create_time")))
+        if p.get("status") != "not selected" or not q:
+            continue
+        for k in ("status", "urls", "dump_files", "dump_bytes", "dump_plugin", "keyword_matches"):
+            if k in q:
+                p[k] = q[k]
+        p["from_previous_run"] = True
+        carried.append(p["pid"])
+        for k in keywords or []:
+            kw_counts[p["browser"]][k] += (q.get("keyword_matches") or {}).get(k, 0)
+    if not carried:
+        return []
+    keep = set(carried)
+    upath = out_dir / "memory_urls.csv"
+    if upath.exists():
+        with open(upath, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if int(r["pid"]) in keep:
+                    n = int(r["hits"] or 1)
+                    url_rows.append({"browser": r["browser"], "pid": int(r["pid"]), "url": r["url"], "hits": n})
+                    per_browser.setdefault(r["browser"], Counter())[r["url"]] += n
+    kpath = out_dir / "memory_keyword_hits.csv"
+    if keywords and kpath.exists():
+        with open(kpath, newline="", encoding="utf-8") as fh:
+            kw_rows += [dict(r, pid=int(r["pid"])) for r in csv.DictReader(fh)
+                        if int(r["pid"]) in keep and r["keyword"] in keywords]
+    return carried
+
+
 def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int | None = None,
         timeout: int = 7200, keywords: list[str] | None = None, dump_method: str = "vad",
-        psscan: bool = True, browsers: list[str] | None = None, pids: list[int] | None = None) -> dict:
+        psscan: bool = True, browsers: list[str] | None = None, pids: list[int] | None = None,
+        merge: bool = True) -> dict:
     log = case.custody
     image = Path(image)
     dep = detect_volatility()
@@ -156,6 +204,12 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
     url_rows = []
     kw_rows: list[dict] = []
     kw_counts: dict[str, dict[str, int]] = {b: {k: 0 for k in keywords or []} for b in ("chrome", "edge")}
+    merged = _merge_previous(out_dir, img_hash, procs, keywords, per_browser, url_rows, kw_rows, kw_counts) \
+        if merge and (browsers or pids) else []
+    if merged:
+        log.log("memory.merge", details={"kept_from_previous_run": merged,
+                                         "note": "processes not selected now keep their earlier results "
+                                                 "for the same image (same SHA-256)"})
     for p in live:
         if p["found_by"] == ["psscan"]:
             p["dump_plugin"] = SCAN_PLUGIN

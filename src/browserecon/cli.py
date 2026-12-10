@@ -108,7 +108,8 @@ def cmd_memory(args, case: Case | None = None) -> int:
     res = volatility.run(case, args.memory_image, keep_dumps=args.keep_dumps, max_pids=args.max_pids,
                          keywords=kws or None, dump_method=getattr(args, "dump_method", "vad"),
                          psscan=not getattr(args, "no_psscan", False),
-                         browsers=getattr(args, "mem_browser", None), pids=getattr(args, "pid", None))
+                         browsers=getattr(args, "mem_browser", None), pids=getattr(args, "pid", None),
+                         merge=not getattr(args, "no_merge", False))
     if res["status"] != "ran":
         print(f"Memory analysis {res['status']}: {res.get('reason')}")
         (case.out("memory") / "memory_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
@@ -116,7 +117,9 @@ def cmd_memory(args, case: Case | None = None) -> int:
     procs = res["processes"]
     print(f"  browser processes: {len(procs)} found ({sum(p.get('status') == 'ok' for p in procs)} dumped, "
           f"{sum(p.get('status') == 'exited' for p in procs)} already exited, "
-          f"{sum(p.get('found_by') == ['psscan'] for p in procs)} found only by psscan)")
+          f"{sum(p.get('found_by') == ['psscan'] for p in procs)} found only by psscan"
+          + (f", {sum(1 for p in procs if p.get('from_previous_run'))} kept from an earlier run of this image"
+             if any(p.get('from_previous_run') for p in procs) else "") + ")")
     for b, s in res["browsers"].items():
         print(f"  {b}: {s['unique_urls']} unique URLs in RAM")
     if res.get("keywords"):
@@ -305,6 +308,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--browser", dest="mem_browser", action="append", choices=["chrome", "edge"],
                     help="Only dump this browser's processes (repeatable); all are still listed")
     sp.add_argument("--pid", type=int, action="append", help="Only dump these PIDs (repeatable)")
+    sp.add_argument("--no-merge", action="store_true",
+                    help="With --browser/--pid: do not keep an earlier run's results for the other "
+                         "processes of the same image")
     keyword_args(sp)
     sp.set_defaults(func=cmd_memory)
 

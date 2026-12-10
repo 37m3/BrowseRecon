@@ -334,7 +334,7 @@ search (section 8) are where typed prompts can turn up.</p>
 short, so a process found only by psscan is still examined. Processes that had already exited are listed but not dumped.</p>
 <table><tr><th>PID</th><th>Process</th><th>Created</th><th>Exited</th><th>Found by</th><th>Status</th><th class="num">Unique URLs</th></tr>
 {% for p in memory.processes %}<tr class="{{ 'muted' if p.status == 'exited' }}"><td>{{ p.pid }}</td><td class="{{ p.browser }}">{{ p.name }}</td><td>{{ p.create_time }}</td>
-<td>{{ p.exit_time or "" }}</td><td>{{ (p.found_by or ["pslist"])|join(", ") }}</td><td>{{ p.status }}</td><td class="num">{{ p.urls|fmtnum if p.urls is defined else "–" }}</td></tr>{% endfor %}</table>
+<td>{{ p.exit_time or "" }}</td><td>{{ (p.found_by or ["pslist"])|join(", ") }}</td><td>{{ p.status }}{% if p.from_previous_run %} <span class="note">(earlier run)</span>{% endif %}</td><td class="num">{{ p.urls|fmtnum if p.urls is defined else "–" }}</td></tr>{% endfor %}</table>
 <div class="cards">{% for b, s in memory.browsers.items() %}<div class="card"><span class="{{ b }}">{{ b|capitalize }}</span>{% if s.examined == 0 and s.not_selected %}<b>–</b>not examined in this run ({{ s.not_selected }} processes not selected){% else %}<b>{{ s.unique_urls|fmtnum }}</b>unique URLs in RAM{% endif %}
   <div class="note">{% for d, n in s.top_domains[:10] %}{{ d }} ({{ n }})<br>{% endfor %}</div></div>{% endfor %}</div>
 <p class="note">Includes URLs from Incognito / InPrivate windows, which are never written to disk. Full list: output/memory/memory_urls.csv.</p>

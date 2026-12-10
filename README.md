@@ -234,6 +234,10 @@ All are detected at run time. If one is missing the step is skipped, logged, and
   appears in every dump). Dumps are deleted after scanning unless `--keep-dumps` (single-file
   dumps are hashed in the chain of custody). URLs from Incognito / InPrivate windows only exist in RAM, so
   this is where they show up. The first run downloads Windows symbol tables and can be slow.
+  A full pass takes 35-60 minutes, so it can be split: `--browser chrome` now and
+  `--browser edge` later (or `--pid N`). A later pass of the **same image** keeps the earlier
+  pass's results for the processes it skips, so both browsers end up in one summary
+  (`--no-merge` turns this off; the merge is logged as `memory.merge`).
 * **The Sleuth Kit**: `mmls` finds NTFS partitions, `fls -r -d -p` lists deleted entries under the
   Chrome/Edge User Data paths, `icat` recovers them (hashed and logged), `blkls -s` streams
   file slack and `blkls` streams unallocated clusters through a URL / SQLite-header scan. On Windows 11

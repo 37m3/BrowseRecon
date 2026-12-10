@@ -250,3 +250,36 @@ def test_volatility_browser_selection(case, tmp_path, monkeypatch):
     res = volatility.run(case, img, browsers=["chrome"])
     assert dumped == ["2"]
     assert {p["pid"]: p["status"] for p in res["processes"]} == {1: "not selected", 2: "ok"}
+
+
+def test_volatility_browser_runs_merge(case, tmp_path, monkeypatch):
+    """A Chrome-only pass then an Edge-only pass of the same image end up in one summary."""
+    img = tmp_path / "mem.raw"; img.write_bytes(b"\x00" * 16)
+    monkeypatch.setattr(volatility, "detect_volatility", lambda: Dep("volatility3", True, "2.x", "vol"))
+    content = {"1": b"https://edge.example.org/page bravo prompt", "2": b"https://chrome.example.org/x alpha prompt"}
+    dumped = []
+
+    def fake_run(cmd, timeout):
+        if "windows.pslist.PsList" in cmd:
+            return SimpleNamespace(returncode=0, stdout=json.dumps([{"PID": 1, "ImageFileName": "msedge.exe"},
+                                                                     {"PID": 2, "ImageFileName": "chrome.exe"}]), stderr="")
+        if "--pid" in cmd:
+            pid = cmd[cmd.index("--pid") + 1]; dumped.append(pid)
+            (__import__("pathlib").Path(cmd[cmd.index("-o") + 1]) / f"pid.{pid}.vad.0x1-0x2.dmp").write_bytes(content[pid])
+        return SimpleNamespace(returncode=0, stdout="[]", stderr="")
+    monkeypatch.setattr(volatility, "_run", fake_run)
+    kws = ["alpha prompt", "bravo prompt"]
+    first = volatility.run(case, img, browsers=["chrome"], keywords=kws)
+    assert first["browsers"]["edge"]["unique_urls"] == 0
+    res = volatility.run(case, img, browsers=["edge"], keywords=kws)
+    assert dumped == ["2", "1"]
+    st = {p["pid"]: (p["status"], p.get("from_previous_run", False)) for p in res["processes"]}
+    assert st == {1: ("ok", False), 2: ("ok", True)}
+    assert res["browsers"]["chrome"]["unique_urls"] == 1 and res["browsers"]["edge"]["unique_urls"] == 1
+    assert res["keywords"]["matches"] == {"chrome": {"alpha prompt": 1, "bravo prompt": 0},
+                                          "edge": {"alpha prompt": 0, "bravo prompt": 1}}
+    urls = (case.out("memory") / "memory_urls.csv").read_text(encoding="utf-8")
+    assert "chrome.example.org" in urls and "edge.example.org" in urls
+    # --no-merge: only this run's processes
+    res = volatility.run(case, img, browsers=["edge"], keywords=kws, merge=False)
+    assert res["browsers"]["chrome"]["unique_urls"] == 0
