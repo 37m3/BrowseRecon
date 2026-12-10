@@ -98,8 +98,9 @@ def assess(case: Case) -> dict:
               + (f" ({status['VIA_VSS']:,} read from a Volume Shadow Copy)." if status["VIA_VSS"] else "."))
     items.append(_item("S1", "Original evidence is not changed by acquisition",
                        "ACPO Principle 1; ISO/IEC 27037 (preservation); NIST SP 800-86 (collection)",
-                       "Source opened read-only; refuses to copy a running browser unless --live-mode "
-                       "shadow (VSS) is used; source re-hashed after copying.", st, ev))
+                       "Source opened read-only; refuses to copy a running browser unless the examiner "
+                       "chooses --live-mode shadow (VSS copy) or best-effort (files changed during the "
+                       "copy are flagged SOURCE_CHANGED); source re-hashed after copying.", st, ev))
 
     # 2. Copy is exact.
     exact = sum(1 for r in copied if r["sha256_copy"] and r["sha256_copy"] == r["sha256_pre"])
