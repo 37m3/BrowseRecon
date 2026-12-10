@@ -62,8 +62,12 @@ websites visited, downloads, add-ons someone installed, keyword hits, and memory
 Each finding has a *details* link to the **Full technical report** tab, which holds the numbered
 sections with file locations, hashes and the chain of custody. Printing shows both.
 
-To get the data itself, `browserecon export --case D:\cases\C001` (also run at the end of
-`run-all`) writes to `<case>\export\`:
+The report's header has **Export** buttons: *Excel workbook* and *CSV files (ZIP)* (links to the
+case's `export` folder), *Print / Save as PDF*, and *Findings as text*. Every table in the
+technical tab also has a **⬇ CSV** button (the timeline exports the rows its filters show).
+
+To get the data itself, `browserecon export --case D:\cases\C001` (also run by `report` and
+`run-all`; `report --no-export` skips it) writes to `<case>\export\`:
 
 * `C001_export.xlsx`: one Excel workbook. A *Contents* tab links to one tab per topic: Summary
   (plain-English findings), Comparison, Timeline, Searches, Visits, Downloads, Cookies, Bookmarks,

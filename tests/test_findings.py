@@ -24,6 +24,9 @@ def test_findings_tab_in_report(case, source_tree):
     assert "Websites visited" in find and "addresses typed in by hand" in find
     assert "uBlock Origin" in find and "Browser add-ons installed by someone" in find
     assert "Downloads" in find
+    # export buttons in the header, a CSV button script for the technical tables
+    assert 'href="../export/TEST-001_export.xlsx"' in html and 'href="../export/TEST-001_export.zip"' in html
+    assert "window.print()" in html and 'id="dlFindings"' in html and "csvbtn" in html
 
 
 def test_findings_ai_prompts_from_disk_and_ram():

@@ -59,6 +59,16 @@
   .fcard li.edge-i::before { background-image: url("{{ icons.edge|safe }}"); }
   .fcard h3 .ico { font-size: 22px; margin-right: 8px; }
   .verdict b .ico { margin-right: 6px; }
+  /* Export bar and per-table CSV buttons */
+  .exportbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .exportbar span { color: #c9d1d9; font-size: 13px; margin-right: 4px; }
+  .btn { display: inline-block; font-family: inherit; line-height: 1.5; padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 600;
+         text-decoration: none; cursor: pointer; border: 1px solid #57606a; background: #32383f; color: #fff; }
+  .btn:hover { background: #444c56; }
+  .csvbtn { float: right; margin: 0 0 4px 8px; padding: 2px 8px; font-size: 12px; border-radius: 4px;
+            border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .csvbtn:hover { background: #eaeef2; }
+  @media print { .exportbar, .csvbtn { display: none !important; } }
   /* Findings / Full report tabs: pure CSS (radio buttons), so the report still needs no script */
   .viewtab { position: absolute; opacity: 0; pointer-events: none; }
   .tabs { display: flex; gap: 4px; padding: 10px 40px 0; background: #24292f; }
@@ -88,6 +98,12 @@
 <header>
   <h1>BrowseRecon: <span class="bico c"></span>Chrome vs <span class="bico e"></span>Edge comparative analysis of browser evidence</h1>
   <p>Case <b>{{ case.case_id }}</b> · Examiner {{ case.examiner }} · Report generated {{ generated_utc }} (UTC) · BrowseRecon {{ tool_version }}</p>
+  <div class="exportbar"><span>Export:</span>
+    <a class="btn" href="../export/{{ case.case_id }}_export.xlsx" download title="One workbook, one tab per topic">📊 Excel workbook</a>
+    <a class="btn" href="../export/{{ case.case_id }}_export.zip" download title="The same tables as CSV files in topic folders">🗂️ CSV files (ZIP)</a>
+    <button class="btn" type="button" onclick="window.print()" title="Print, or choose Save as PDF">🖨️ Print / Save as PDF</button>
+    <button class="btn" type="button" id="dlFindings" title="The Findings tab as a text file">📝 Findings as text</button>
+  </div>
 </header>
 <input type="radio" name="view" id="v-find" class="viewtab" checked>
 <input type="radio" name="view" id="v-full" class="viewtab">
@@ -395,6 +411,56 @@ short, so a process found only by psscan is still examined. Processes that had a
   }
   [b, e].forEach(function (x) { x.addEventListener("change", apply); });
   t.addEventListener("input", apply); apply();
+})();
+</script>
+<script>
+// Export helpers. The Excel / ZIP buttons link to the case's export folder (written by
+// browserecon report / export). Everything below works offline from this file alone.
+(function () {
+  function save(name, text, type) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + text], {type: type}));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function cell(t) { t = t.replace(/\s+/g, " ").trim(); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
+  var caseId = {{ case.case_id|tojson }};
+  // a CSV button on every table of the technical report (only rows currently shown, so the
+  // timeline exports what its filters show)
+  document.querySelectorAll("#full-report table").forEach(function (tbl, i) {
+    var heading = null, n = tbl;
+    while (n && !heading) { var p = n.previousElementSibling; while (p && p.tagName !== "H2") p = p.previousElementSibling;
+      if (p) heading = p; else n = n.parentElement; }
+    var name = (heading ? heading.id || heading.textContent : "table") + "_" + (i + 1);
+    var b = document.createElement("button");
+    b.className = "csvbtn"; b.type = "button"; b.textContent = "⬇ CSV";
+    b.title = "Download this table as CSV";
+    b.onclick = function () {
+      var rows = [];
+      tbl.querySelectorAll("tr").forEach(function (tr) {
+        if (tr.style.display === "none") return;
+        rows.push(Array.from(tr.children).map(function (c) { return cell(c.innerText); }).join(","));
+      });
+      save(caseId + "_" + name.replace(/[^A-Za-z0-9_-]+/g, "_") + ".csv", rows.join("\r\n"), "text/csv");
+    };
+    tbl.parentNode.insertBefore(b, tbl);
+  });
+  document.getElementById("dlFindings").onclick = function () {
+    var f = document.getElementById("findings"), out = [];
+    out.push("BrowseRecon findings: case " + caseId, "");
+    function txt(e) {   // text without icons and "details / Why" links
+      var c = e.cloneNode(true);
+      c.querySelectorAll(".ico, a").forEach(function (x) { x.remove(); });
+      return c.innerText.replace(/\s*\n\s*/g, " | ").replace(/[ |]+$/, "").trim();
+    }
+    f.querySelectorAll(".verdict b, .verdict p, .fcard h3, .fcard li").forEach(function (e) {
+      if (e.matches(".fcard h3")) out.push("", txt(e).toUpperCase());
+      else if (e.matches(".verdict b")) out.push(txt(e));
+      else if (e.matches(".verdict p")) out.push("  " + txt(e));
+      else out.push("- " + txt(e));
+    });
+    save(caseId + "_findings.txt", out.join("\r\n") + "\r\n", "text/plain");
+  };
 })();
 </script>
 </body>

@@ -196,6 +196,12 @@ def cmd_report(args, case: Case | None = None) -> int:
         if i["status"] in ("warn", "fail"):
             print(f"  {i['status'].upper()} {i['id']} {i['criterion']}: {i['evidence']}")
     print(f"Report: {out}")
+    if not getattr(args, "no_export", False):   # the report's Excel / ZIP buttons link to these files
+        try:
+            cmd_export(args, case)
+        except Exception as exc:          # the export is a convenience; never fail the report on it
+            case.custody.log("export.error", details={"error": repr(exc)}, level="ERROR")
+            print(f"  export failed: {exc!r}")
     return 0
 
 
@@ -233,12 +239,7 @@ def cmd_run_all(args) -> int:
     if args.disk_image:
         cmd_disk(args, case)
     v = cmd_verify(args, case)
-    cmd_report(args, case)
-    try:
-        cmd_export(args, case)
-    except Exception as exc:              # the export is a convenience; never fail the run on it
-        case.custody.log("export.error", details={"error": repr(exc)}, level="ERROR")
-        print(f"  export failed: {exc!r}")
+    cmd_report(args, case)                # also writes the export (Excel + ZIP)
     return v or rc
 
 
@@ -334,6 +335,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("report", help="Generate the HTML report")
     case_args(sp)
     sp.add_argument("--timeline-limit", type=int, default=3000, help="Max timeline rows in HTML (0 = all)")
+    sp.add_argument("--no-export", action="store_true",
+                    help="Do not also write the Excel / ZIP export the report's buttons link to")
     sp.set_defaults(func=cmd_report)
 
     sp = sub.add_parser("export", help="Export all results: Excel workbook (one tab per topic) + ZIP of CSV folders")
