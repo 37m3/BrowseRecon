@@ -58,7 +58,7 @@ def _version_from_help(exe: str, pattern: str) -> str | None:
     """For tools installed in another environment: read the version from their --help banner."""
     cmd = [sys.executable, exe] if exe.lower().endswith(".py") else [exe]
     try:
-        out = subprocess.run(cmd + ["-h"], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(cmd + ["-h"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     except Exception:
         return None
     m = re.search(pattern, (out.stdout or "") + (out.stderr or ""))
@@ -84,7 +84,7 @@ def detect_sleuthkit() -> Dep:
     ver = None
     if fls:
         try:
-            out = subprocess.run([fls, "-V"], capture_output=True, text=True, timeout=10)
+            out = subprocess.run([fls, "-V"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
             ver = (out.stdout or out.stderr).strip().splitlines()[0] if (out.stdout or out.stderr) else None
         except Exception:
             ver = None

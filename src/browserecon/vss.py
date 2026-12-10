@@ -35,7 +35,7 @@ class ShadowCopy:
 def _ps(script: str) -> str:
     proc = subprocess.run(
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-        capture_output=True, text=True, timeout=300,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300,
     )
     if proc.returncode != 0:
         raise VSSError(proc.stderr.strip() or "PowerShell failed")

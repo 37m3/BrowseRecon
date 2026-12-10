@@ -54,7 +54,7 @@ def run(case: Case, timeout: int = 3600) -> dict:
             cmd = build_command(dep.location, prof, out_base, browser)
             log.log("hindsight.start", target=str(prof), details={"cmd": cmd, "version": dep.version})
             try:
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+                proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
                 (out_dir / "stdout.txt").write_text(proc.stdout or "", encoding="utf-8")
                 (out_dir / "stderr.txt").write_text(proc.stderr or "", encoding="utf-8")
                 rc = proc.returncode

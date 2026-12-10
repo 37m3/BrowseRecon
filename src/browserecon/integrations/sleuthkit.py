@@ -135,7 +135,7 @@ def run(case: Case, image: str | Path, offset: int | None = None, recover_reallo
     if offset is not None:
         offsets = [offset]
     elif tools["mmls"]:
-        r = subprocess.run([tools["mmls"], str(image)], capture_output=True, text=True, timeout=600)
+        r = subprocess.run([tools["mmls"], str(image)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         (out_dir / "mmls.txt").write_text(r.stdout, encoding="utf-8")
         parts = parse_mmls(r.stdout) if r.returncode == 0 else []
         offsets = ntfs_offsets(parts) or ([0] if r.returncode != 0 else [p["start"] for p in parts])
@@ -148,7 +148,7 @@ def run(case: Case, image: str | Path, offset: int | None = None, recover_reallo
     unalloc_summary: dict = {}
     for off in offsets:
         cmd = [tools["fls"], "-r", "-d", "-p", "-o", str(off), str(image)]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, errors="replace")
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="replace")
         (out_dir / f"fls_deleted_o{off}.txt").write_text(r.stdout, encoding="utf-8")
         log.log("disk.fls", details={"cmd": cmd, "returncode": r.returncode})
         if r.returncode != 0:
