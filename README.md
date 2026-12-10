@@ -50,6 +50,19 @@ If Hindsight or Volatility are installed in a different environment, point brows
 
 ## Quick start
 
+One command, no options to remember:
+
+```powershell
+browserecon            # or: python BrowseRecon.py   (from the downloaded folder)
+```
+
+It asks for the case ID, examiner, case folder, which browsers, keywords and any memory or disk
+image (Enter keeps the default for each), offers to close Chrome / Edge if they are running,
+then runs every step (acquire, Hindsight, compare, deleted history, AI chat, keyword search,
+memory, disk, verify, report, export) and opens the report.
+
+The same run without questions:
+
 ```powershell
 # Close Chrome and Edge first (or see "Running browsers" below)
 browserecon run-all --case-id C001 --examiner "Your Name" --case-dir D:\cases
@@ -329,7 +342,7 @@ pip install -e .[dev]
 pytest
 ```
 
-88 tests using synthetic profiles built with real Chromium table names (no personal data).
+90 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
 report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), deleted-row carving of History, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test

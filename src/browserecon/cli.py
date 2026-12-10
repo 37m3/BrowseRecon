@@ -437,12 +437,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--timeline-limit", type=int, default=3000)
     sp.set_defaults(func=cmd_run_all)
 
+    sub.add_parser("start", help="Guided run: asks a few questions, then runs everything (same as no arguments)")
+
     sp = sub.add_parser("deps", help="Show optional tools and versions")
     sp.set_defaults(func=cmd_deps)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv or argv == ["start"]:      # no arguments: guided one-command run
+        from .wizard import run
+        return run()
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
