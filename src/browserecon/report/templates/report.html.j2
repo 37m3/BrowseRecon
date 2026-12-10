@@ -207,21 +207,26 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 <h2 id="aichat">7. AI chatbot activity</h2>
 <p class="note">Visits, conversation IDs and titles (History), session cookies (names only), and what the sites saved in
 Local Storage, Session Storage and IndexedDB, for ChatGPT, Gemini, Claude, Copilot, Perplexity and DeepSeek.
-Prompt text normally goes to the provider's servers and is not written to disk, so RAM (section 10) and the keyword
+Edge also saves text typed into fields on these sites (Web Data, <code>autofill_edge_field_values</code>), which can hold
+the full prompt and the time it was entered. Chrome keeps no such record, so for Chrome RAM (section 10) and the keyword
 search (section 8) are where typed prompts can turn up.</p>
 {% if aichat %}
 <table><tr><th>Browser / profile</th><th>Services</th><th class="num">Visits</th><th class="num">Conversations</th><th class="num">Cookies</th>
-<th class="num">Local Storage keys</th><th class="num">Session Storage keys</th><th class="num">IndexedDB records</th></tr>
+<th class="num">Typed prompts</th><th class="num">Local Storage keys</th><th class="num">Session Storage keys</th><th class="num">IndexedDB records</th></tr>
 {% for bp, e in aichat.profiles.items() %}{% set s = e.summary %}<tr><td class="{{ bp.split('/')[0] }}">{{ bp }}</td><td>{{ s.services|join(", ") or "–" }}</td>
-<td class="num">{{ s.visits }}</td><td class="num">{{ s.conversations }}</td><td class="num">{{ s.cookies }}</td><td class="num">{{ s.local_storage_keys }}</td>
+<td class="num">{{ s.visits }}</td><td class="num">{{ s.conversations }}</td><td class="num">{{ s.cookies }}</td><td class="num">{{ s.typed_prompts|default(0) }}</td><td class="num">{{ s.local_storage_keys }}</td>
 <td class="num">{{ s.session_storage_keys }}</td><td class="num">{{ s.indexeddb_records|fmtnum }}</td></tr>{% endfor %}
 </table>
-{% for bp, e in aichat.profiles.items() if e.conversations or e.local_storage or e.session_storage or e.indexeddb %}
+{% for bp, e in aichat.profiles.items() if e.conversations or e.typed_text or e.local_storage or e.session_storage or e.indexeddb %}
 <details open><summary class="{{ bp.split('/')[0] }}">{{ bp }}</summary>
 {% if e.conversations %}<h3>Conversations (from History)</h3>
 <table><tr><th>Service</th><th>Title</th><th>Conversation ID</th><th>First visit (UTC)</th><th>Last visit (UTC)</th><th class="num">Visits</th></tr>
 {% for c in e.conversations %}<tr><td>{{ c.service }}</td><td><b>{{ c.title or "–" }}</b></td><td class="mono">{{ c.conversation_id }}</td>
 <td class="mono">{{ c.first_utc }}</td><td class="mono">{{ c.last_utc }}</td><td class="num">{{ c.visits }}</td></tr>{% endfor %}</table>{% endif %}
+{% if e.typed_text %}<h3>Typed into the site (Edge form data)</h3>
+<table><tr><th>Service</th><th>Field</th><th>Text</th><th>First entered (UTC)</th><th>Last used (UTC)</th><th class="num">Times</th></tr>
+{% for t in e.typed_text %}<tr><td>{{ t.service }}</td><td>{{ t.field_label }}</td><td><b>{{ t.text[:500] }}</b></td>
+<td class="mono">{{ t.created_utc }}</td><td class="mono">{{ t.last_used_utc }}</td><td class="num">{{ t.count }}</td></tr>{% endfor %}</table>{% endif %}
 {% if e.session_storage %}<h3>Session Storage</h3>
 <table><tr><th>Origin</th><th>Key</th><th>Value (start)</th><th>State</th></tr>
 {% for x in e.session_storage[:100] %}<tr><td>{{ x.origin }}</td><td class="mono">{{ x.key }}</td><td class="mono">{{ x.value_preview[:200] }}</td><td>{{ "live" if x.live else "deleted" }}</td></tr>{% endfor %}</table>{% endif %}

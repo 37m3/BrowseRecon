@@ -7,14 +7,18 @@ What a browser keeps on disk about a chatbot conversation:
   Local Storage    small key/value data the site saves (LevelDB)
   Session Storage  per-tab data, kept until the tab is closed (LevelDB)
   IndexedDB        the site's own database; some sites cache conversations here (LevelDB)
-The prompt text itself is sent to the provider's servers and is usually not written to disk,
-which is why RAM (browserecon memory --keyword) is the other place to look.
+  Web Data (Edge)  Edge saves what was typed into text fields, with the site and the field
+                   label, in autofill_edge_field_values. In testing this held the full ChatGPT
+                   prompt ("Chat with ChatGPT" field on chatgpt.com) with the time it was sent.
+Chrome does not keep that field data, so for Chrome the prompt text is normally not on disk
+and RAM (browserecon memory --keyword) is the other place to look.
 """
 from __future__ import annotations
 
 import csv
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -117,6 +121,42 @@ def _cookies(prof: Path) -> list[dict]:
             for h, n, c, e in rows if site_of(h)]
 
 
+def _unix_iso(v) -> str | None:
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        return None
+    return iso(datetime.fromtimestamp(v, tz=timezone.utc)) if v > 0 else None
+
+
+def _typed_text(prof: Path) -> list[dict]:
+    """Edge only: text typed into fields on AI sites (Web Data: autofill_edge_field_values)."""
+    db = prof / "Web Data"
+    if not db.exists():
+        return []
+    con = open_sqlite(db)
+    try:
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"autofill_edge_field_values", "autofill_edge_field_client_info"} <= tables:
+            return []
+        rows = con.execute(
+            "SELECT i.domain_value, i.label, v.value, v.count, v.date_created, v.date_last_used "
+            "FROM autofill_edge_field_values v JOIN autofill_edge_field_client_info i "
+            "ON i.field_id = v.field_id").fetchall()
+    finally:
+        con.close()
+    out = []
+    for domain, label, value, count, created, last in rows:
+        site = site_of(domain or "")
+        if not site:
+            continue
+        text = value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value or "")
+        out.append({"service": AI_SITES[site][0], "domain": domain, "field_label": label, "text": text,
+                    "count": count, "created_utc": _unix_iso(created), "last_used_utc": _unix_iso(last),
+                    "source": "Web Data: autofill_edge_field_values"})
+    return sorted(out, key=lambda x: x["created_utc"] or "")
+
+
 def _local_storage(prof: Path) -> list[dict]:
     d = prof / "Local Storage" / "leveldb"
     if not is_leveldb_dir(d):
@@ -194,7 +234,7 @@ def analyze(case: Case) -> dict:
         for prof in dirs:
             entry = {"history": _history(prof), "cookies": _cookies(prof),
                      "local_storage": _local_storage(prof), "session_storage": _session_storage(prof),
-                     "indexeddb": _indexeddb(prof)}
+                     "indexeddb": _indexeddb(prof), "typed_text": _typed_text(prof)}
             convs = {}
             for h in entry["history"]:
                 if h["conversation_id"]:
@@ -208,7 +248,9 @@ def analyze(case: Case) -> dict:
             entry["conversations"] = [{"conversation_id": k, **v} for k, v in convs.items()]
             entry["summary"] = {
                 "services": sorted({x["service"] for k in ("history", "cookies", "local_storage",
-                                                           "session_storage", "indexeddb") for x in entry[k]}),
+                                                           "session_storage", "indexeddb", "typed_text")
+                               for x in entry[k]}),
+                "typed_prompts": len(entry["typed_text"]),
                 "visits": len(entry["history"]), "conversations": len(convs),
                 "cookies": len(entry["cookies"]), "local_storage_keys": len(entry["local_storage"]),
                 "session_storage_keys": len(entry["session_storage"]),
@@ -227,8 +269,18 @@ def analyze(case: Case) -> dict:
             for c in e["conversations"]:
                 w.writerow([bp, c["service"], c["conversation_id"], c["title"], c["first_utc"],
                             c["last_utc"], c["visits"], c["url"]])
+    tpath = out / "ai_typed_text.csv"
+    with open(tpath, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["browser_profile", "service", "domain", "field_label", "text", "count",
+                    "created_utc", "last_used_utc", "source"])
+        for bp, e in result["profiles"].items():
+            for t in e["typed_text"]:
+                w.writerow([bp, t["service"], t["domain"], t["field_label"], t["text"], t["count"],
+                            t["created_utc"], t["last_used_utc"], t["source"]])
     case.custody.log("aichat", target=str(jpath),
                      details={"json_sha256": sha256_file(jpath), "csv_sha256": sha256_file(cpath),
+                              "typed_csv_sha256": sha256_file(tpath),
                               "summary": {k: v["summary"] for k, v in result["profiles"].items()}})
     return result
 

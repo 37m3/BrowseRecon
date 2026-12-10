@@ -133,3 +133,29 @@ def test_chatgpt_conversation_paths(path, cid):
     from browserecon.aichat import AI_SITES
     m = re.search(AI_SITES["chatgpt.com"][1], path)
     assert m and m.group(1) == cid
+
+
+def test_aichat_edge_typed_prompt(case):
+    """Edge keeps text typed into site fields in Web Data (seen in the VM with a real ChatGPT prompt)."""
+    prof = case.working_dir / "edge" / "Default"
+    prof.mkdir(parents=True)
+    con = sqlite3.connect(prof / "Web Data")
+    con.execute("CREATE TABLE autofill_edge_field_client_info(field_id TEXT, form_signature_v1 TEXT, "
+                "form_signature_v2 TEXT, field_signature_v1 TEXT, field_signature_v2 TEXT, domain_signature TEXT, "
+                "domain_value TEXT, label TEXT, date_created INTEGER)")
+    con.execute("CREATE TABLE autofill_edge_field_values(field_id TEXT, value TEXT, count INTEGER, "
+                "date_created INTEGER, date_last_used INTEGER, submission_source INTEGER, is_masked INTEGER)")
+    con.execute("INSERT INTO autofill_edge_field_client_info VALUES ('f1','','','','','','chatgpt.com','Chat with ChatGPT',0)")
+    con.execute("INSERT INTO autofill_edge_field_client_info VALUES ('f2','','','','','','httpbin.org','Customer name',0)")
+    con.execute("INSERT INTO autofill_edge_field_values VALUES ('f1', ?, 1, 1796868275, 1796868275, 6, 0)", (PROMPT,))
+    con.execute("INSERT INTO autofill_edge_field_values VALUES ('f2', 'Edge Witness', 1, 1796862595, 1796862595, 6, 0)")
+    con.commit(); con.close()
+    e = analyze(case)["profiles"]["edge/Default"]
+    assert e["summary"]["typed_prompts"] == 1 and e["summary"]["services"] == ["ChatGPT"]
+    t = e["typed_text"][0]
+    assert (t["text"], t["field_label"], t["created_utc"]) == (PROMPT, "Chat with ChatGPT", "2026-12-10T02:04:35.000Z")
+    csv_text = (case.root / "output" / "analysis" / "ai_typed_text.csv").read_text(encoding="utf-8")
+    assert PROMPT in csv_text and "Edge Witness" not in csv_text
+    from browserecon.report.render import render
+    html = render(case).read_text(encoding="utf-8")
+    assert "Typed into the site (Edge form data)" in html and PROMPT in html
