@@ -89,13 +89,23 @@ def test_case_run_timeline_report_export(case, source_tree):
     tl = build_timeline(case)
     assert any(e["event"] == "deleted_visit" and e["url"] == _url(77) for e in tl)
     assert any(e["event"] == "history_cleared" and e["browser"] == "chrome" for e in tl)
+    from browserecon.search import search_profiles
+    search_profiles(case, ["site77.example", "site10.example"])
+    from browserecon.deleted_history import evidence_matrix
+    em = {r["keyword"]: r for r in evidence_matrix(case)["rows"]}
+    assert em["site77.example"]["browsers"]["chrome"]["live_history"] == 0
+    assert em["site77.example"]["browsers"]["chrome"]["history_free_space"] == 1
+    assert em["site10.example"]["browsers"]["chrome"]["live_history"] == 1
     html = render(case).read_text(encoding="utf-8")
+    assert "Where each searched-for item can still be found" in html
+    assert "site77.example&#34; can still be found in: Chrome: History free space" in html or \
+           'site77.example" can still be found in: Chrome: History free space' in html
     assert "7. Deleted and cleared history" in html and "Deleted or cleared history" in html
     assert "Clear browsing data&#34; was last used on 1 Dec 2026, 15:00 UTC" in html or \
            "Clear browsing data\" was last used on 1 Dec 2026, 15:00 UTC" in html
     from openpyxl import load_workbook
     wb = load_workbook(export_case(case, ("xlsx",))["files"]["xlsx"]["path"])
-    assert "Deleted history" in wb.sheetnames and "History cleared" in wb.sheetnames
+    assert "Deleted history" in wb.sheetnames and "History cleared" in wb.sheetnames and "Where found" in wb.sheetnames
 
 
 def test_findings_wiped_free_space():

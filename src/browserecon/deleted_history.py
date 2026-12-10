@@ -286,3 +286,67 @@ def run(case: Case) -> dict:
                          for b, v in out["browsers"].items() for n, p in v.items()},
         "sha256": sha256_file(js), "csv_sha256": sha256_file(csvp)})
     return out
+
+
+# ------------------------------------------------------------------------------- where was it found
+def _load(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def evidence_matrix(case: Case) -> dict | None:
+    """For each examiner keyword (e.g. a marker in the test pages that were later deleted), where
+    it can still be found, per browser: live History, History free space, other profile files,
+    memory; and on the disk image (unallocated space and slack, not tied to a browser)."""
+    a, m, dk = case.out("analysis"), case.out("memory"), case.out("disk")
+    ks, mem, disk, dh = (_load(a / "keyword_summary.json"), _load(m / "memory_summary.json"),
+                         _load(dk / "disk_summary.json"), _load(a / "deleted_history.json"))
+    mem_kw = (mem.get("keywords") or {}) if isinstance(mem.get("keywords"), dict) else {}
+    keywords = list(dict.fromkeys((ks.get("keywords") or []) + (mem_kw.get("keywords") or [])
+                                  + (disk.get("keywords") or [])))
+    if not keywords:
+        return None
+    prof_hits: dict[tuple[str, str], int] = {}
+    kcsv = a / "keyword_hits.csv"
+    if kcsv.exists():
+        with open(kcsv, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r.get("file", "").replace("\\", "/") in ("History", "History-journal", "History-wal"):
+                    continue                     # counted in the History columns
+                k = (r.get("browser"), r.get("keyword"))
+                prof_hits[k] = prof_hits.get(k, 0) + 1
+    rows = []
+    for kw in keywords:
+        low = kw.lower()
+        row = {"keyword": kw, "browsers": {}, "disk": None}
+        for b in BROWSERS:
+            live = 0
+            for prof in sorted((case.working_dir / b).glob("*/History")):
+                try:
+                    con = open_sqlite(prof)
+                    try:
+                        live += con.execute("SELECT COUNT(*) FROM urls WHERE instr(lower(url), ?) "
+                                            "OR instr(lower(coalesce(title, '')), ?)", (low, low)).fetchone()[0]
+                    finally:
+                        con.close()
+                except Exception:
+                    pass
+            freed = sum(1 for p in ((dh.get("browsers") or {}).get(b) or {}).values() for x in p.get("deleted") or []
+                        if low in (x.get("url") or "").lower() or low in (x.get("title") or "").lower())
+            memn = ((mem_kw.get("matches") or {}).get(b) or {}).get(kw) if mem.get("status") == "ran" else None
+            row["browsers"][b] = {"live_history": live, "history_free_space": freed,
+                                  "other_profile_files": prof_hits.get((b, kw), 0) if ks else None,
+                                  "memory": memn}
+        if disk.get("status") == "ran":
+            un = sum(((s.get("keywords") or {}).get("matches") or {}).get(kw, 0)
+                     for s in (disk.get("unallocated") or {}).values())
+            sl = sum(((s.get("keywords") or {}).get("matches") or {}).get(kw, 0)
+                     for s in (disk.get("slack") or {}).values())
+            carved = [x for s in (disk.get("unallocated") or {}).values() for x in s.get("history_rows_list") or []
+                      if low in (x.get("url") or "").lower() or low in (x.get("title") or "").lower()]
+            row["disk"] = {"keyword_in": kw in (disk.get("keywords") or []), "unallocated": un, "slack": sl,
+                           "history_rows": carved[:20]}
+        rows.append(row)
+    return {"rows": rows, "memory_ran": mem.get("status") == "ran", "disk_ran": disk.get("status") == "ran"}

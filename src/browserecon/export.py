@@ -154,6 +154,25 @@ def build_tables(case: Case) -> list[Table]:
                             [[k, _cell(acq.get(k))] for k in keys if k in acq],
                             "How the disk image was made (browserecon image) and its hashes."))
 
+    for off, u in (disk.get("unallocated") or {}).items():
+        tables.append(_from_csv("Disk history rows" + (f" o{off}" if len(disk.get("unallocated") or {}) > 1 else ""),
+                                f"06_disk/unallocated_history_rows_o{off}.csv", out / "disk" / f"unallocated_history_rows_o{off}.csv",
+                                "Browser-history rows rebuilt from unallocated clusters of the disk image."))
+    em = d.get("evidence_matrix")
+    if em:
+        flat = []
+        for r in em["rows"]:
+            row = {"keyword": r["keyword"]}
+            for b, x in r["browsers"].items():
+                for k, v in x.items():
+                    row[f"{b} {k.replace('_', ' ')}"] = v
+            if r.get("disk"):
+                row.update({"disk unallocated": r["disk"]["unallocated"], "disk slack": r["disk"]["slack"],
+                            "disk history rows": len(r["disk"]["history_rows"])})
+            flat.append(row)
+        tables.append(_dicts("Where found", "06_disk/where_found.csv", flat,
+                             "For each examiner keyword: where it can still be found, per browser and on the disk image."))
+
     # 7. Integrity
     tables.append(_dicts("Soundness", "07_integrity/soundness.csv", (d.get("soundness") or {}).get("items", []),
                          "Forensic good-practice checks (ACPO, ISO/IEC 27037/27041, NIST SP 800-86)."))

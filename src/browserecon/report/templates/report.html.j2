@@ -297,6 +297,16 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 {% for b, p, x in rows[:500] %}<tr><td class="{{ b }}">{{ b }}</td><td>{{ p }}</td><td class="mono nowrap">{{ x.last_visit_utc or "–" }}</td><td class="mono">{{ x.url }}</td><td>{{ x.title or "" }}</td><td class="num">{{ x.visit_count|fmtnum }}</td><td class="num">{{ x.typed_count|fmtnum }}</td><td class="note">{{ x.where }}</td></tr>{% endfor %}
 </table>{% if rows|length > 500 %}<p class="note">First 500 of {{ rows|length }} shown; all are in output/analysis/deleted_history.csv.</p>{% endif %}{% endif %}
 {% else %}<p><span class="pill na">Not run</span> Run browserecon compare to check for deleted history.</p>{% endif %}
+{% if evidence_matrix %}
+<h3 id="where-found">Where each searched-for item can still be found</h3>
+<p class="note">For each keyword the examiner searched for (for example a marker placed in test pages that were then deleted): number of matching live History entries, entries recovered from History free space, hits in the other profile files (cookies, cache, LevelDB...), hits in that browser's memory, and, for the disk image, hits in unallocated clusters and file slack plus History rows rebuilt from unallocated space. Disk hits cannot be tied to one browser unless the text itself says which. "–" = that step was not run.</p>
+<table><tr><th rowspan="2">Keyword</th>{% for b in ["chrome", "edge"] %}<th colspan="4" class="{{ b }}">{{ b }}</th>{% endfor %}<th colspan="3">Disk image</th></tr>
+<tr>{% for b in ["chrome", "edge"] %}<th class="num">Live History</th><th class="num">History free space</th><th class="num">Other profile files</th><th class="num">Memory</th>{% endfor %}<th class="num">Unallocated</th><th class="num">Slack</th><th class="num">History rows rebuilt</th></tr>
+{% for r in evidence_matrix.rows %}<tr><td class="mono">{{ r.keyword }}</td>
+{% for b in ["chrome", "edge"] %}{% set x = r.browsers[b] %}<td class="num">{{ x.live_history|fmtnum }}</td><td class="num">{{ x.history_free_space|fmtnum }}</td><td class="num">{{ x.other_profile_files|fmtnum }}</td><td class="num">{{ x.memory|fmtnum }}</td>{% endfor %}
+{% if r.disk and r.disk.keyword_in %}<td class="num">{{ r.disk.unallocated|fmtnum }}</td><td class="num">{{ r.disk.slack|fmtnum }}</td>{% else %}<td class="num">–</td><td class="num">–</td>{% endif %}
+<td class="num">{{ r.disk.history_rows|length if r.disk else "–" }}</td></tr>{% endfor %}
+</table>{% endif %}
 
 <h2 id="aichat">8. AI chatbot activity</h2>
 <p class="note">Visits, conversation IDs and titles (History), session cookies (names only), and what the sites saved in
@@ -398,6 +408,14 @@ short, so a process found only by psscan is still examined. Processes that had a
   <td class="num">{{ s.unique_urls|fmtnum }}</td><td class="num">{{ s.sqlite_headers|fmtnum }}</td>
   <td>{% if s.note %}<span class="pill {{ 'bad' if s.returncode else 'na' }}">{{ s.note }}</span> {% endif %}<span class="note">{% for d, n in s.top_domains[:8] %}{{ d }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}</span></td></tr>
 {% endfor %}{% endfor %}</table>
+{% for off, u in (disk.unallocated or {}).items() %}{% if u.history_rows_list %}
+<h3>History rows rebuilt from unallocated space (offset {{ off }})</h3>
+<p class="note">{{ u.history_rows }} browser-history rows whose SQLite record layout (url, title, visit count, typed count, last visit time) survived in unallocated clusters: History entries from deleted or rewritten History files. The record does not say which browser wrote it. Full list: output/disk/unallocated_history_rows_o{{ off }}.csv.</p>
+<table><tr><th>Last visit (UTC)</th><th>URL</th><th>Title</th><th class="num">Visits</th><th class="num">Typed</th><th class="num">Byte offset</th></tr>
+{% for x in u.history_rows_list[:300] %}<tr><td class="mono nowrap">{{ x.last_visit_utc }}</td><td class="mono">{{ x.url }}</td><td>{{ x.title or "" }}</td><td class="num">{{ x.visit_count|fmtnum }}</td><td class="num">{{ x.typed_count|fmtnum }}</td><td class="num">{{ x.offset|fmtnum }}</td></tr>{% endfor %}
+</table>{% if u.history_rows > 300 %}<p class="note">First 300 shown.</p>{% endif %}{% endif %}
+{% if u.keywords %}<p>Keyword matches in unallocated space: {% for k, n in u.keywords.matches.items() %}<b>{{ k }}</b> {{ n }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</p>{% endif %}
+{% endfor %}
 <p class="note">On Windows NTFS, file slack is often zero-filled when files are written (observed on Windows 11 in the lab test), so remnants of deleted browser data are usually found in unallocated clusters rather than in slack. URL lists: output/disk/*_urls_o*.csv.</p>
 {% else %}<p><span class="pill na">Not run</span> {{ disk.reason if disk else "Optional: browserecon disk --image <file>" }}</p>{% endif %}
 

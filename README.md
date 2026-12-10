@@ -204,6 +204,12 @@ browserecon memory --case D:\cases\C001 --image mem.raw --keyword "words from a 
   recovered too, and the entry is added to the timeline as `deleted_visit` (time = last visit).
   Addresses still in the live table (older copies of rows that changed) are only counted.
 
+When keywords were searched for (`search`, `memory --keyword`, `disk --keyword`), section 7 also
+has a table "Where each searched-for item can still be found": for each keyword, per browser, the
+number of matches in live History, History free space, other profile files and memory, and on the
+disk image in unallocated space, slack and rebuilt History rows. With marker text in test pages
+that are then deleted, this compares how much deleted evidence each browser leaves behind.
+
 Results: report section 7, a "Deleted or cleared history" card in the Findings tab,
 `output/analysis/deleted_history.{json,csv}`, and the export. Finding nothing does not prove
 nothing was deleted: SQLite may already have reused the space, and on the lab VM the free space in
@@ -272,7 +278,11 @@ All are detected at run time. If one is missing the step is skipped, logged, and
   file slack and `blkls` streams unallocated clusters through a URL / SQLite-header scan. On Windows 11
   NTFS the slack was zero-filled in testing, so remnants of deleted data turn up in unallocated space. Entries whose MFT record was reallocated are
   listed but not recovered (their content belongs to another file) unless `--recover-realloc`.
-  Slack-space results are fragments and should be treated as leads. E01 images need a TSK build
+  Slack-space results are fragments and should be treated as leads. Unallocated space is also
+  searched for browser-history rows whose SQLite record layout survived (url, title, visit count,
+  typed count, last visit time); they are listed in report section 12 and
+  `output/disk/unallocated_history_rows_o<offset>.csv`. `--keyword` searches slack and unallocated
+  space for the examiner's keywords too. E01 images need a TSK build
   with libewf; otherwise convert to raw first.
 
 ### Disk imaging (`browserecon image`)
@@ -319,7 +329,7 @@ pip install -e .[dev]
 pytest
 ```
 
-87 tests using synthetic profiles built with real Chromium table names (no personal data).
+88 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
 report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), deleted-row carving of History, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test

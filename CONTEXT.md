@@ -68,7 +68,7 @@ src/browserecon/
   timeutil.py       WebKit epoch (microseconds since 1601) <-> UTC
   integrations/     deps.py, hindsight.py, volatility.py, sleuthkit.py, urlscan.py
   report/           render.py + templates/report.html.j2 (self-contained HTML)
-tests/              87 pytest tests; fixtures/make_profiles.py builds synthetic Chrome + Edge profiles
+tests/              88 pytest tests; fixtures/make_profiles.py builds synthetic Chrome + Edge profiles
 ```
 
 Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSERECON_VOL`.
@@ -76,7 +76,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 ## Status (2026-12-10)
 
 **Done and verified on Linux with synthetic data**
-- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 87 tests pass on Linux (on Windows 2 are skipped: the Linux-only real-TSK test and one other platform-specific test).
+- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 88 tests pass on Linux (on Windows 2 are skipped: the Linux-only real-TSK test and one other platform-specific test).
 - Hindsight 2026.11 (real install) runs on both profiles. On the synthetic data it only reports
   bookmarks, because the fixture History DB has a minimal schema; real profiles will parse fully.
 - The Sleuth Kit 4.12 (real) recovered a deleted History file from a FAT test image with a matching SHA-256.
@@ -87,7 +87,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 
 **Verified on the Windows 11 Pro lab VM ("Windows1", VirtualBox) on 2026-12-09/10**
 - Python 3.12.10, Chrome 158, Edge; Hindsight 20261100, Volatility 3 2.28.2, Sleuth Kit 4.15.0, WinPmem 4.0 rc2.
-- `pytest` at that time: 34 passed, 1 skipped (the Linux-only real-TSK test). The suite has since grown to 87.
+- `pytest` at that time: 34 passed, 1 skipped (the Linux-only real-TSK test). The suite has since grown to 88.
 - LAB-001 (browsers closed): 1,093 files, all OK, verify OK, Hindsight OK for both profiles.
 - LAB-002 (browsers running, default mode): refused, exit code 3.
 - LAB-003 (`--live-mode shadow`): 1,124 files, 66 `VIA_VSS`, 0 mismatches; shadow copy created and deleted.

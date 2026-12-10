@@ -222,6 +222,19 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
                                      f"unused bytes are zero), so removed entries can only turn up elsewhere: "
                                      f"in unallocated disk space (disk step) or in memory." if wiped else
                                      (" and there is no sign that history was cleared." if not c.get("last_cleared_utc") else "."))})
+        for r in (d.get("evidence_matrix") or {}).get("rows") or []:
+            parts = []
+            for b in browsers:
+                x = r["browsers"].get(b) or {}
+                where = [w for w, n in (("live history", x.get("live_history")), ("History free space", x.get("history_free_space")),
+                                        ("other profile files", x.get("other_profile_files")), ("memory", x.get("memory"))) if n]
+                parts.append(f"{_bname(b)}: " + (", ".join(where) if where else "not found"))
+            dk = r.get("disk")
+            if dk and dk.get("keyword_in"):
+                dw = [w for w, n in (("unallocated space", dk.get("unallocated")), ("file slack", dk.get("slack")),
+                                     ("rebuilt History rows", len(dk.get("history_rows") or []))) if n]
+                parts.append("disk image: " + (", ".join(dw) if dw else "not found"))
+            items.append({"text": f"\"{r['keyword']}\" can still be found in: " + "; ".join(parts) + "."})
         items.append({"text": "Recovered entries are pages that were in the history and later removed. Nothing found does "
                               "not prove nothing was deleted: the space may already have been reused."})
         cards.append({"title": "Deleted or cleared history", "ref": "#deleted", "items": items})

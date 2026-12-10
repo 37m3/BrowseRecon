@@ -62,3 +62,32 @@ def test_e01_image_readable_by_sleuthkit(case, tmp_path):
     rec = tsk["deleted"][0]
     assert rec["recovered_path"] and sha256_file(rec["recovered_path"]) == sha256_file(src)
 
+
+
+def test_unallocated_history_rows_and_keywords(case, tmp_path):
+    """A History database deleted from a FAT image: its rows are rebuilt from unallocated space."""
+    import sqlite3
+    from datetime import datetime, timezone
+    from browserecon.timeutil import datetime_to_webkit
+    if not shutil.which("blkls"):
+        pytest.skip("blkls not installed")
+    img = tmp_path / "fat.img"
+    with open(img, "wb") as fh:
+        fh.truncate(16 * 1024 * 1024)
+    subprocess.run(["mkfs.fat", "-F", "16", str(img)], check=True, capture_output=True)
+    db = tmp_path / "History"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE urls(id INTEGER PRIMARY KEY, url LONGVARCHAR, title LONGVARCHAR, visit_count INTEGER "
+                "DEFAULT 0, typed_count INTEGER DEFAULT 0, last_visit_time INTEGER, hidden INTEGER DEFAULT 0)")
+    t = datetime_to_webkit(datetime(2026, 12, 10, 9, 0, tzinfo=timezone.utc))
+    con.execute("INSERT INTO urls VALUES (NULL, 'https://example.org/brtest-edge-del1', 'Deleted test page', 2, 1, ?, 0)", (t,))
+    con.commit(); con.close()
+    env = dict(os.environ, MTOOLS_SKIP_CHECK="1")
+    subprocess.run(["mcopy", "-i", str(img), str(db), "::/History"], check=True, env=env)
+    subprocess.run(["mdel", "-i", str(img), "::/History"], check=True, env=env)
+    res = sleuthkit.run(case, img, offset=0, slack=False, keywords=["brtest-edge-del1"])
+    u = res["unallocated"]["0"]
+    assert u["keywords"]["matches"]["brtest-edge-del1"] >= 1
+    row = next(r for r in u["history_rows_list"] if r["url"].endswith("brtest-edge-del1"))
+    assert row["title"] == "Deleted test page" and row["last_visit_utc"] == "2026-12-10T09:00:00.000Z"
+    assert (case.out("disk") / "unallocated_history_rows_o0.csv").exists()

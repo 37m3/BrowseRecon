@@ -180,8 +180,10 @@ def cmd_search(args, case: Case | None = None) -> int:
 def cmd_disk(args, case: Case | None = None) -> int:
     from .integrations import sleuthkit
     case = case or _case(args)
+    from .keywords import load_keywords
+    kws = load_keywords(getattr(args, "keyword", None), getattr(args, "keywords_file", None))
     res = sleuthkit.run(case, args.disk_image, offset=args.offset, slack=not args.no_slack, unallocated=not args.no_unallocated,
-                        recover_realloc=args.recover_realloc)
+                        recover_realloc=args.recover_realloc, keywords=kws or None)
     if res["status"] != "ran":
         print(f"Disk analysis {res['status']}: {res.get('reason')}")
         (case.out("disk") / "disk_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
@@ -191,7 +193,9 @@ def cmd_disk(args, case: Case | None = None) -> int:
         for off, sl in res.get(label, {}).items():
             print(f"  {label} (offset {off}): rc={sl.get('returncode')} bytes={sl.get('bytes')} "
                   f"non-zero={sl.get('nonzero_bytes')} unique URLs={sl['unique_urls']} "
-                  f"SQLite headers={sl['sqlite_headers']} {sl.get('note') or ''}")
+                  f"SQLite headers={sl['sqlite_headers']} History rows={sl.get('history_rows', 0)} {sl.get('note') or ''}")
+            if sl.get("keywords"):
+                print("    keyword matches: " + ", ".join(f"{k!r}={n}" for k, n in sl["keywords"]["matches"].items()))
     return 0
 
 
@@ -385,6 +389,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-slack", action="store_true", help="Skip the slack-space scan")
     sp.add_argument("--no-unallocated", action="store_true", help="Skip the unallocated-space scan")
     sp.add_argument("--recover-realloc", action="store_true", help="Also icat reallocated MFT entries")
+    keyword_args(sp)
     sp.set_defaults(func=cmd_disk)
 
     sp = sub.add_parser("image", help="Make a disk / volume image (raw dd, or E01 with ewfacquire) for the disk step")

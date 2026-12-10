@@ -87,6 +87,8 @@ def gather(case: Case, timeline_limit: int = 3000) -> dict:
         procs = [p for p in mem.get("processes") or [] if p.get("browser") == b]
         st["examined"] = sum(1 for p in procs if p.get("status") in ("ok", "partial"))
         st["not_selected"] = sum(1 for p in procs if p.get("status") == "not selected")
+    from ..deleted_history import evidence_matrix
+    data["evidence_matrix"] = evidence_matrix(case)
     data["findings"] = build_findings(data, timeline)
     data["icons"] = browser_icons()
     return data

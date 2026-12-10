@@ -24,16 +24,45 @@ from ..hashing import sha256_file
 from .urlscan import scan_stream, top_domains
 
 class _ByteMeter:
-    """Wraps a binary stream; counts bytes and non-zero bytes as they pass to the scanner."""
+    """Wraps a binary stream; counts bytes and non-zero bytes as they pass to the scanner.
 
-    def __init__(self, fh):
+    Optionally also feeds the bytes (with an overlap, so nothing is cut at a chunk edge) to
+    a keyword scanner and to the History-row carver."""
+    OVERLAP = 64 * 1024
+
+    def __init__(self, fh, keywords=None, carve: bool = False):
         self.fh, self.total, self.nonzero = fh, 0, 0
+        self.kw = keywords
+        self.carve = carve
+        self.rows: dict[str, dict] = {}
+        self._tail, self._base = b"", 0
 
     def read(self, n: int = -1) -> bytes:
         b = self.fh.read(n)
         self.total += len(b)
         self.nonzero += len(b) - b.count(0)
+        if (self.kw or self.carve) and b:
+            self._work(b, final=False)
         return b
+
+    def finish(self) -> None:
+        if (self.kw or self.carve) and self._tail:
+            self._work(b"", final=True)
+
+    def _work(self, chunk: bytes, final: bool) -> None:
+        data = self._tail + chunk
+        limit = len(data) if final else max(0, len(data) - self.OVERLAP)
+        if self.kw:
+            self.kw.scan_bytes(data, base=self._base, limit=limit)
+        if self.carve and data.count(0) < len(data):
+            from ..deleted_history import carve_url_record
+            from .urlscan import URL_ASCII
+            for m in URL_ASCII.finditer(data, 0, limit):
+                rec = carve_url_record(data, m.start())
+                if rec and rec["url"] not in self.rows:
+                    self.rows[rec["url"]] = {**rec, "offset": self._base + m.start()}
+        self._base += limit
+        self._tail = data[limit:]
 
 
 BROWSER_PATTERNS = {
@@ -91,7 +120,7 @@ def _tool(name: str) -> str | None:
 
 
 def _scan_blkls(case: Case, blkls: str, flags: list[str], label: str, off: int, image: Path,
-                out_dir: Path, timeout: int) -> dict:
+                out_dir: Path, timeout: int, keywords: list[str] | None = None) -> dict:
     """Stream ``blkls`` output (slack with -s, unallocated clusters without) through the URL scanner."""
     log = case.custody
     cmd = [blkls, *flags, "-o", str(off), str(image)]
@@ -99,8 +128,13 @@ def _scan_blkls(case: Case, blkls: str, flags: list[str], label: str, off: int, 
     err_path = out_dir / f"blkls_{label}_stderr_o{off}.txt"
     with open(err_path, "wb") as err:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err)
-        meter = _ByteMeter(proc.stdout)  # type: ignore[arg-type]
+        kw = None
+        if keywords:
+            from ..keywords import KeywordScanner
+            kw = KeywordScanner(keywords)
+        meter = _ByteMeter(proc.stdout, keywords=kw, carve=True)  # type: ignore[arg-type]
         urls, sqlite_hits = scan_stream(meter)
+        meter.finish()
         rc = proc.wait(timeout=timeout)
     summary = {
         "returncode": rc, "bytes": meter.total, "nonzero_bytes": meter.nonzero,
@@ -108,17 +142,33 @@ def _scan_blkls(case: Case, blkls: str, flags: list[str], label: str, off: int, 
         "note": (f"blkls failed: see {err_path.name}" if rc != 0 else
                  f"{label} is all zeros: nothing to recover" if meter.nonzero == 0 else ""),
     }
+    rows = sorted(meter.rows.values(), key=lambda r: (r.get("last_visit_utc") or "~", r["url"]))
+    summary["history_rows"] = len(rows)
+    rpath = out_dir / f"{label}_history_rows_o{off}.csv"
+    with open(rpath, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["url", "title", "visit_count", "typed_count", "last_visit_utc", "offset"])
+        w.writeheader()
+        w.writerows(rows)
+    summary["history_rows_list"] = rows[:2000]
+    if kw is not None:
+        summary["keywords"] = {"matches": dict(kw.counts),
+                               "hits": [{"keyword": h.keyword, "encoding": h.encoding, "offset": h.offset,
+                                         "context": h.context} for h in kw.hits[:500]]}
     upath = out_dir / f"{label}_urls_o{off}.csv"
     with open(upath, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["url", "hits"])
         w.writerows(sorted(urls.items(), key=lambda x: -x[1]))
-    log.log(f"disk.{label}.done", details={"offset": off, **summary, "csv_sha256": sha256_file(upath)})
+    log.log(f"disk.{label}.done", details={"offset": off, **{k: v for k, v in summary.items()
+                                           if k not in ("history_rows_list", "keywords")},
+                                           "keyword_matches": (summary.get("keywords") or {}).get("matches"),
+                                           "csv_sha256": sha256_file(upath), "rows_csv_sha256": sha256_file(rpath)})
     return summary
 
 
 def run(case: Case, image: str | Path, offset: int | None = None, recover_realloc: bool = False,
-        slack: bool = True, unallocated: bool = True, timeout: int = 7200) -> dict:
+        slack: bool = True, unallocated: bool = True, timeout: int = 7200,
+        keywords: list[str] | None = None) -> dict:
     log = case.custody
     image = Path(image)
     tools = {t: _tool(t) for t in ("mmls", "fls", "icat", "blkls")}
@@ -178,10 +228,10 @@ def run(case: Case, image: str | Path, offset: int | None = None, recover_reallo
 
         if slack and tools["blkls"]:
             slack_summary[str(off)] = _scan_blkls(case, tools["blkls"], ["-s"], "slack", off, image,
-                                                  out_dir, timeout)
+                                                  out_dir, timeout, keywords)
         if unallocated and tools["blkls"]:
             unalloc_summary[str(off)] = _scan_blkls(case, tools["blkls"], [], "unallocated", off,
-                                                    image, out_dir, timeout)
+                                                    image, out_dir, timeout, keywords)
 
     dpath = out_dir / "deleted_browser_files.csv"
     with open(dpath, "w", newline="", encoding="utf-8") as fh:
@@ -197,6 +247,7 @@ def run(case: Case, image: str | Path, offset: int | None = None, recover_reallo
                              for b in BROWSER_PATTERNS},
         "slack": slack_summary,
         "unallocated": unalloc_summary,
+        "keywords": keywords or [],
     }
     (out_dir / "disk_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     log.log("disk.done", details={"deleted_counts": summary["deleted_counts"],
