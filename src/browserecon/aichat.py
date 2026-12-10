@@ -26,8 +26,9 @@ from .leveldb import is_leveldb_dir, read_dir
 from .timeutil import iso, webkit_to_datetime
 
 AI_SITES = {
-    "chatgpt.com": ("ChatGPT", r"/c/([0-9a-f-]{16,})"),
-    "chat.openai.com": ("ChatGPT", r"/c/([0-9a-f-]{16,})"),
+    # /c/<id> signed in, /uc/<id> signed out, /g/<gpt>/c/<id> custom GPTs
+    "chatgpt.com": ("ChatGPT", r"/(?:u?c|g/[^/]+/c)/([0-9a-f-]{16,})"),
+    "chat.openai.com": ("ChatGPT", r"/(?:u?c|g/[^/]+/c)/([0-9a-f-]{16,})"),
     "gemini.google.com": ("Gemini", r"/app/([0-9a-f]{8,})"),
     "claude.ai": ("Claude", r"/chat/([0-9a-f-]{16,})"),
     "copilot.microsoft.com": ("Copilot", r"/chats/([A-Za-z0-9_-]{8,})"),

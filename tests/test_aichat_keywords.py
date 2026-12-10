@@ -121,3 +121,15 @@ def test_report_shows_ai_chat_and_keywords(case):
     html = render(case).read_text(encoding="utf-8")
     assert "7. AI chatbot activity" in html and "NTFS deleted files explained" in html
     assert "8. Keyword search" in html and "leveldb (decompressed)" in html
+
+
+@pytest.mark.parametrize("path,cid", [
+    ("/c/6757a1b2-0000-8000-9000-0123456789ab", "6757a1b2-0000-8000-9000-0123456789ab"),
+    ("/uc/6b1a0874-8a90-83ea-bbe0-b106768a331e", "6b1a0874-8a90-83ea-bbe0-b106768a331e"),
+    ("/g/g-abc123-helper/c/6b1a08ac-30f8-83ea-ba8a-4b344bdec7c0", "6b1a08ac-30f8-83ea-ba8a-4b344bdec7c0"),
+])
+def test_chatgpt_conversation_paths(path, cid):
+    import re
+    from browserecon.aichat import AI_SITES
+    m = re.search(AI_SITES["chatgpt.com"][1], path)
+    assert m and m.group(1) == cid
