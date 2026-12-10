@@ -10,6 +10,31 @@ custody, runs Hindsight on the copies, compares where each artifact lives in Chr
 
 ## Install (Windows, Python 3.10+)
 
+### One step: setup script
+
+From the BrowseRecon folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -CheckOnly   # report only, installs nothing
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1              # check, then install what is missing
+```
+
+It checks, and installs only when missing: Python 3.10+ (winget, per-user), the `.venv`, the core
+packages (browserecon, jinja2, psutil, pytest), the optional pyhindsight and volatility3, and The Sleuth
+Kit (official Windows build from the sleuthkit GitHub releases, SHA-256 checked when GitHub publishes a
+digest, unpacked to `C:\tools\tsk` and added to the user PATH). It ends with `browserecon deps` and
+prints READY or NOT READY (exit code 0 / 1).
+
+| Option | Effect |
+|---|---|
+| `-CheckOnly` | Only check and report |
+| `-CoreOnly` | Skip Hindsight, Volatility 3 and The Sleuth Kit |
+| `-Yes` | Install without asking (passes winget's agreement flags) |
+| `-TskDir <path>` | Where to unpack The Sleuth Kit |
+| `-RunTests` | Also run the test suite |
+
+### Manual install
+
 ```powershell
 py -m venv .venv
 .venv\Scripts\activate

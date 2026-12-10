@@ -165,10 +165,11 @@ def cmd_run_all(args) -> int:
 
 def cmd_deps(_args) -> int:
     from .integrations.deps import detect_all
-    for name, d in detect_all().items():
+    deps = detect_all()
+    for name, d in deps.items():
         state = f"{d.version or 'installed'}" if d.available else f"MISSING  ({d.hint})" if d.hint else "MISSING"
         print(f"  {name:12} {state}  {d.location or ''}")
-    return 0
+    return 0 if deps["jinja2"].available and deps["psutil"].available else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
