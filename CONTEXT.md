@@ -107,8 +107,16 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
   `blkls` (unallocated) still held every deleted URL. Windows 11 zero-fills the tail of the last cluster, so
   the disk module now also scans unallocated clusters and reports bytes / non-zero bytes / return code.
 
+- SLACK-001 (`browserecon disk` on slack.vhd): slack 999,424 bytes, all zero; unallocated 56.5 MB with
+  72,460 unique URLs (every planted URL that was not in an allocated cluster).
+- OLD-001 (Chromium 90.0.4430.0, official snapshot Win_x64/857947, MD5 checked, profile under
+  C:\oldtest via --source-root): pre-96 layout picked up (Cookies in the profile root, no Extensions
+  folder; extensions read from Secure Preferences). 110 files OK, verify OK, soundness 8 pass / 2 design,
+  all 7 Hindsight cross-checks match. Cookies = 0 is correct (the test sites set no cookies).
+- FINAL-001 refreshed: soundness 8 pass / 2 design, all Hindsight cross-checks match.
+
 **Not yet tested**
-- Windows long paths (> 260 chars), E01 images, multiple OS users.
+- Windows long paths (> 260 chars), E01 images, multiple OS users, Edge Legacy / very old Edge builds.
 
 ## Next steps
 
