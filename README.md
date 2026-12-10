@@ -197,9 +197,14 @@ All are detected at run time. If one is missing the step is skipped, logged, and
 
 * **Hindsight**: `hindsight -i <working profile> -o <out> -f sqlite -b Chrome|Edge -t UTC`.
   Output and a summary of record types per profile are hashed and logged.
-* **Volatility 3**: `windows.pslist` finds chrome.exe / msedge.exe PIDs, `windows.memmap --dump`
-  dumps each, and the dumps are scanned for URLs (ASCII and UTF-16). Dumps are hashed and then
-  deleted unless `--keep-dumps`. URLs from Incognito / InPrivate windows only exist in RAM, so
+* **Volatility 3**: `windows.pslist` and `windows.psscan` find chrome.exe / msedge.exe processes
+  (merged; a capture from a running system can cut pslist short, and in testing it missed the open
+  Chrome entirely). Processes that had already exited are listed but not dumped.
+  `windows.vadinfo --dump` writes each live process's own memory regions, and they are scanned for
+  URLs (ASCII and UTF-16) and keywords. `--dump-method memmap` uses `windows.memmap` instead, which
+  also takes in kernel pages shared by every process (the same text, such as the clipboard, then
+  appears in every dump). Dumps are deleted after scanning unless `--keep-dumps` (single-file
+  dumps are hashed in the chain of custody). URLs from Incognito / InPrivate windows only exist in RAM, so
   this is where they show up. The first run downloads Windows symbol tables and can be slow.
 * **The Sleuth Kit**: `mmls` finds NTFS partitions, `fls -r -d -p` lists deleted entries under the
   Chrome/Edge User Data paths, `icat` recovers them (hashed and logged), `blkls -s` streams

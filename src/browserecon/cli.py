@@ -106,11 +106,16 @@ def cmd_memory(args, case: Case | None = None) -> int:
     from .keywords import load_keywords
     kws = load_keywords(getattr(args, "keyword", None), getattr(args, "keywords_file", None))
     res = volatility.run(case, args.memory_image, keep_dumps=args.keep_dumps, max_pids=args.max_pids,
-                         keywords=kws or None)
+                         keywords=kws or None, dump_method=getattr(args, "dump_method", "vad"),
+                         psscan=not getattr(args, "no_psscan", False))
     if res["status"] != "ran":
         print(f"Memory analysis {res['status']}: {res.get('reason')}")
         (case.out("memory") / "memory_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
         return 0 if res["status"] == "not_run" else 1
+    procs = res["processes"]
+    print(f"  browser processes: {len(procs)} found ({sum(p.get('status') == 'ok' for p in procs)} dumped, "
+          f"{sum(p.get('status') == 'exited' for p in procs)} already exited, "
+          f"{sum(p.get('found_by') == ['psscan'] for p in procs)} found only by psscan)")
     for b, s in res["browsers"].items():
         print(f"  {b}: {s['unique_urls']} unique URLs in RAM")
     if res.get("keywords"):
@@ -273,6 +278,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--image", dest="memory_image", required=True)
     sp.add_argument("--keep-dumps", action="store_true", help="Keep per-process dumps (large)")
     sp.add_argument("--max-pids", type=int)
+    sp.add_argument("--dump-method", choices=["vad", "memmap"], default="vad",
+                    help="vad (default): the process's own memory regions; memmap: everything mapped, "
+                         "including kernel pages shared by all processes")
+    sp.add_argument("--no-psscan", action="store_true",
+                    help="Use only windows.pslist to find processes (faster, can miss some)")
     keyword_args(sp)
     sp.set_defaults(func=cmd_memory)
 

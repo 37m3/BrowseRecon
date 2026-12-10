@@ -64,26 +64,64 @@ def test_volatility_pslist_parse():
 def test_volatility_end_to_end_mocked(case, tmp_path, monkeypatch):
     img = tmp_path / "mem.raw"; img.write_bytes(b"\x00" * 1024)
     monkeypatch.setattr(volatility, "detect_volatility", lambda: Dep("volatility3", True, "2.x", "vol"))
-    pslist = json.dumps([{"PID": 100, "ImageFileName": "chrome.exe", "__children": []},
-                         {"PID": 200, "ImageFileName": "msedge.exe", "__children": []}])
+    # pslist is cut short (as seen on a live capture): it misses Edge PID 200 and lists an exited Chrome
+    pslist = json.dumps([{"PID": 100, "ImageFileName": "chrome.exe", "CreateTime": "a", "__children": []},
+                         {"PID": 90, "ImageFileName": "chrome.exe", "CreateTime": "b", "ExitTime": "c",
+                          "__children": []}])
+    psscan = json.dumps([{"PID": 100, "ImageFileName": "chrome.exe", "CreateTime": "a", "__children": []},
+                         {"PID": 200, "ImageFileName": "msedge.exe", "CreateTime": "d", "__children": []},
+                         {"PID": 90, "ImageFileName": "chrome.exe", "CreateTime": "b", "ExitTime": "c",
+                          "__children": []}])
+    dumped = []
 
     def fake_run(cmd, timeout):
         if "windows.pslist.PsList" in cmd:
             return SimpleNamespace(returncode=0, stdout=pslist, stderr="")
+        if "windows.psscan.PsScan" in cmd:
+            return SimpleNamespace(returncode=0, stdout=psscan, stderr="")
+        assert "windows.vadinfo.VadInfo" in cmd and "--dump" in cmd
         pid = cmd[cmd.index("--pid") + 1]
-        out = cmd[cmd.index("-o") + 1]
+        dumped.append(pid)
+        out = __import__("pathlib").Path(cmd[cmd.index("-o") + 1])
         url = b"https://private.example.com/incognito" if pid == "200" else b"https://bank.example.net/"
         prompt = "Write a poem about chain of custody".encode("utf-16-le") if pid == "200" else b""
-        (__import__("pathlib").Path(out) / f"pid.{pid}.dmp").write_bytes(b"\x00" + url + b"\x00" + prompt)
+        (out / f"pid.{pid}.vad.0x10000-0x1ffff.dmp").write_bytes(b"\x00" + url + b"\x00")
+        (out / f"pid.{pid}.vad.0x20000-0x2ffff.dmp").write_bytes(b"\x00" + prompt + b"\x00" + url)
         return SimpleNamespace(returncode=0, stdout="", stderr="")
     monkeypatch.setattr(volatility, "_run", fake_run)
     res = volatility.run(case, img, keywords=["chain of custody"])
+    assert dumped == ["100", "200"]                                   # exited PID 90 not dumped
+    procs = {p["pid"]: p for p in res["processes"]}
+    assert procs[90]["status"] == "exited" and procs[200]["found_by"] == ["psscan"]
+    assert procs[100]["found_by"] == ["pslist", "psscan"] and procs[100]["dump_files"] == 2
+    assert procs[100]["urls"] == 1                                    # same URL in two regions counted once
     assert res["keywords"]["matches"] == {"chrome": {"chain of custody": 0}, "edge": {"chain of custody": 1}}
     assert "Write a poem about chain of custody" in res["keywords"]["hits"][0]["context"]
+    assert res["keywords"]["hits"][0]["region"] == "pid.200.vad.0x20000-0x2ffff.dmp"
     assert (case.root / "output/memory/memory_keyword_hits.csv").exists()
     assert res["browsers"]["edge"]["unique_urls"] == 1
     assert res["browsers"]["chrome"]["unique_urls"] == 1
     assert not list((case.root / "output/memory/dumps").glob("*.dmp"))   # dumps removed by default
+    actions = [json.loads(l)["action"] for l in case.custody_path.open()]
+    assert "memory.pslist.missed" in actions and "memory.psscan.done" in actions
+
+
+def test_volatility_memmap_option(case, tmp_path, monkeypatch):
+    img = tmp_path / "mem.raw"; img.write_bytes(b"\x00" * 16)
+    monkeypatch.setattr(volatility, "detect_volatility", lambda: Dep("volatility3", True, "2.x", "vol"))
+    seen = []
+
+    def fake_run(cmd, timeout):
+        seen.append(cmd)
+        if "windows.pslist.PsList" in cmd:
+            return SimpleNamespace(returncode=0, stdout=json.dumps([{"PID": 5, "ImageFileName": "msedge.exe"}]), stderr="")
+        if "--pid" in cmd:
+            (__import__("pathlib").Path(cmd[cmd.index("-o") + 1]) / "pid.5.dmp").write_bytes(b"x")
+        return SimpleNamespace(returncode=0, stdout="[]", stderr="")
+    monkeypatch.setattr(volatility, "_run", fake_run)
+    res = volatility.run(case, img, dump_method="memmap", psscan=False)
+    assert res["plugin"] == "windows.memmap.Memmap"
+    assert not any("windows.psscan.PsScan" in c for c in seen)
 
 
 FLS = """r/r * 1234-128-1:\tUsers/demo/AppData/Local/Google/Chrome/User Data/Default/History-journal

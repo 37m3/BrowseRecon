@@ -1,8 +1,14 @@
 """Volatility 3: find Chrome/Edge processes in a memory image and extract URLs from them.
 
 Steps
-  1. windows.pslist (JSON renderer)        -> PIDs of chrome.exe / msedge.exe
-  2. windows.memmap --pid N --dump         -> per-process memory dump
+  1. windows.pslist and windows.psscan (JSON) -> chrome.exe / msedge.exe processes. pslist walks the
+     kernel's list of running processes; in an image taken from a live system that list can be cut
+     short (it changes while RAM is copied), and in testing pslist lost every process started after
+     a point, including the browser that was open. psscan finds process structures by scanning
+     memory, so the two are merged. Processes that had already exited are listed but not dumped.
+  2. windows.vadinfo --pid N --dump            -> the process's own (user-mode) memory regions.
+     (--dump-method memmap uses windows.memmap instead; that also takes in kernel pages shared by
+     every process, so the same text, e.g. the clipboard, shows up in every dump.)
   3. stream-scan each dump for URLs (ASCII + UTF-16LE) and, if given, keywords such as words from
      a prompt typed into a web chatbot; hash and (by default) delete dumps
 URLs from Incognito / InPrivate windows only ever exist in RAM, so this is where they show up.
@@ -37,23 +43,47 @@ def _run(cmd: list[str], timeout: int) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
 
 
-def parse_pslist_json(text: str) -> list[dict]:
-    """Return [{pid, ppid, name, browser, create_time}] for browser processes."""
-    rows = json.loads(text)
+def parse_pslist_json(text: str, found_by: str = "pslist") -> list[dict]:
+    """Return [{pid, ppid, name, browser, create_time, exit_time, found_by}] for browser processes."""
+    try:
+        rows = json.loads(text) if text and text.strip() else []
+    except json.JSONDecodeError:
+        return []
     out = []
     def walk(items):
         for r in items:
             name = str(r.get("ImageFileName") or "").lower()
             if name in PROC_TO_BROWSER:
                 out.append({"pid": r.get("PID"), "ppid": r.get("PPID"), "name": name,
-                            "browser": PROC_TO_BROWSER[name], "create_time": r.get("CreateTime")})
+                            "browser": PROC_TO_BROWSER[name], "create_time": r.get("CreateTime"),
+                            "exit_time": r.get("ExitTime"), "found_by": [found_by]})
             walk(r.get("__children", []) or [])
     walk(rows if isinstance(rows, list) else [])
     return out
 
 
+def merge_process_lists(*lists: list[dict]) -> list[dict]:
+    """Union by (pid, create_time); keep the order first seen and record which plugins saw each."""
+    merged: dict[tuple, dict] = {}
+    for lst in lists:
+        for p in lst:
+            key = (p["pid"], p.get("create_time"))
+            if key in merged:
+                for f in p["found_by"]:
+                    if f not in merged[key]["found_by"]:
+                        merged[key]["found_by"].append(f)
+                merged[key]["exit_time"] = merged[key].get("exit_time") or p.get("exit_time")
+            else:
+                merged[key] = dict(p, found_by=list(p["found_by"]))
+    return list(merged.values())
+
+
+DUMP_PLUGINS = {"vad": "windows.vadinfo.VadInfo", "memmap": "windows.memmap.Memmap"}
+
+
 def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int | None = None,
-        timeout: int = 7200, keywords: list[str] | None = None) -> dict:
+        timeout: int = 7200, keywords: list[str] | None = None, dump_method: str = "vad",
+        psscan: bool = True) -> dict:
     log = case.custody
     image = Path(image)
     dep = detect_volatility()
@@ -77,10 +107,29 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
         log.log("memory.pslist.error", details={"stderr": proc.stderr[-2000:]}, level="ERROR")
         return {"status": "error", "reason": "pslist failed", "stderr": proc.stderr[-2000:],
                 "image_sha256": img_hash}
-    procs = parse_pslist_json(proc.stdout)
-    log.log("memory.pslist.done", details={"browser_processes": len(procs)})
+    listed = parse_pslist_json(proc.stdout, "pslist")
+    log.log("memory.pslist.done", details={"browser_processes": len(listed)})
+    scanned: list[dict] = []
+    if psscan:
+        cmd = base + ["-r", "json", "windows.psscan.PsScan"]
+        log.log("memory.psscan.start", details={"cmd": cmd})
+        ps = _run(cmd, timeout)
+        (out_dir / "psscan.json").write_text(ps.stdout or "", encoding="utf-8")
+        if ps.returncode != 0:
+            log.log("memory.psscan.error", details={"stderr": ps.stderr[-2000:]}, level="WARN")
+        scanned = parse_pslist_json(ps.stdout, "psscan")
+        log.log("memory.psscan.done", details={"browser_processes": len(scanned)})
+    procs = merge_process_lists(listed, scanned)
+    only_scan = [p["pid"] for p in procs if p["found_by"] == ["psscan"] and not p.get("exit_time")]
+    if only_scan:
+        log.log("memory.pslist.missed", details={"running_pids_found_only_by_psscan": only_scan}, level="WARN")
+    for p in procs:
+        if p.get("exit_time"):
+            p["status"] = "exited"
+    live = [p for p in procs if not p.get("exit_time")]
     if max_pids:
-        procs = procs[:max_pids]
+        live = live[:max_pids]
+    plugin = DUMP_PLUGINS[dump_method]
 
     dump_dir = out_dir / "dumps"
     dump_dir.mkdir(exist_ok=True)
@@ -88,37 +137,54 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
     url_rows = []
     kw_rows: list[dict] = []
     kw_counts: dict[str, dict[str, int]] = {b: {k: 0 for k in keywords or []} for b in ("chrome", "edge")}
-    for p in procs:
-        cmd = base + ["-o", str(dump_dir), "windows.memmap.Memmap", "--pid", str(p["pid"]), "--dump"]
+    for p in live:
+        cmd = base + ["-o", str(dump_dir), plugin, "--pid", str(p["pid"]), "--dump"]
         r = _run(cmd, timeout)
-        dumps = list(dump_dir.glob(f"pid.{p['pid']}.*"))
+        dumps = sorted(dump_dir.glob(f"pid.{p['pid']}.*"))
         if r.returncode != 0 or not dumps:
             p["status"] = "dump_failed"
             log.log("memory.dump.failed", details={"pid": p["pid"], "stderr": r.stderr[-1000:]}, level="WARN")
+            for d in dumps:
+                d.unlink()
             continue
+        p_urls: Counter = Counter()
+        p_kw: Counter = Counter()
+        p_bytes = 0
         for d in dumps:
-            p["dump_sha256"] = sha256_file(d)
+            p_bytes += d.stat().st_size
             with open(d, "rb") as fh:
                 urls, _ = scan_stream(fh)
-            per_browser[p["browser"]].update(urls)
-            p["urls"] = len(urls)
-            for u, n in urls.items():
-                url_rows.append({"browser": p["browser"], "pid": p["pid"], "url": u, "hits": n})
+            p_urls.update(urls)
             if keywords:
                 sc = KeywordScanner(keywords)
                 with open(d, "rb") as fh:
                     sc.scan_stream(fh)
-                for k, n in sc.counts.items():
-                    kw_counts[p["browser"]][k] += n
-                p["keyword_matches"] = dict(sc.counts)
+                p_kw.update(sc.counts)
                 kw_rows += [{"browser": p["browser"], "pid": p["pid"], "keyword": h.keyword,
-                             "encoding": h.encoding, "offset": h.offset, "context": h.context}
+                             "encoding": h.encoding, "offset": h.offset, "context": h.context,
+                             "region": d.name}
                             for h in sc.hits]
-            log.log("memory.dump.scanned", target=str(d),
-                    details={"pid": p["pid"], "sha256": p["dump_sha256"], "unique_urls": len(urls),
-                             "kept": keep_dumps})
+            if len(dumps) == 1 or keep_dumps:
+                log.log("memory.dump.scanned", target=str(d),
+                        details={"pid": p["pid"], "sha256": sha256_file(d), "unique_urls": len(urls),
+                                 "kept": keep_dumps})
             if not keep_dumps:
                 d.unlink()
+        per_browser[p["browser"]].update(p_urls)
+        p["urls"] = len(p_urls)
+        p["dump_files"] = len(dumps)
+        p["dump_bytes"] = p_bytes
+        if keywords:
+            p["keyword_matches"] = {k: p_kw.get(k, 0) for k in keywords}
+            for k in keywords:
+                kw_counts[p["browser"]][k] += p_kw.get(k, 0)
+        for u, n in p_urls.items():
+            url_rows.append({"browser": p["browser"], "pid": p["pid"], "url": u, "hits": n})
+        if len(dumps) > 1 and not keep_dumps:
+            log.log("memory.dump.scanned", target=str(dump_dir / f"pid.{p['pid']}.*"),
+                    details={"pid": p["pid"], "regions": len(dumps), "bytes": p_bytes,
+                             "unique_urls": len(p_urls), "kept": False,
+                             "note": "region files hashed only when kept (--keep-dumps)"})
         p["status"] = "ok"
 
     csv_path = out_dir / "memory_urls.csv"
@@ -130,7 +196,7 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
     if keywords:
         kpath = out_dir / "memory_keyword_hits.csv"
         with open(kpath, "w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=["browser", "pid", "keyword", "encoding", "offset", "context"])
+            w = csv.DictWriter(fh, fieldnames=["browser", "pid", "region", "keyword", "encoding", "offset", "context"])
             w.writeheader()
             w.writerows(kw_rows)
         kw_summary = {"keywords": keywords, "matches": kw_counts, "hits": kw_rows[:1000],
@@ -139,6 +205,7 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
                 details={"keywords": keywords, "matches": kw_counts, "csv_sha256": kw_summary["csv_sha256"]})
     summary = {
         "status": "ran", "image": str(image), "image_sha256": img_hash, "version": dep.version,
+        "dump_method": dump_method, "plugin": plugin,
         "processes": procs,
         "browsers": {b: {"unique_urls": len(c), "top_domains": top_domains(c, 20)}
                      for b, c in per_browser.items()},

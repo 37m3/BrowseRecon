@@ -78,6 +78,8 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 - The Sleuth Kit 4.12 (real) recovered a deleted History file from a FAT test image with a matching SHA-256.
 - Volatility 3: mocked tests only (no memory image yet). Commands checked against the current
   Volatility 3 source (`windows.pslist.PsList`, `windows.memmap.Memmap --pid N --dump` -> `pid.N.dmp`).
+  Since AI-001 (2026-12-10): pslist + psscan merged, exited processes skipped, default dump plugin
+  `windows.vadinfo.VadInfo --pid N --dump` -> `pid.N.vad.<start>-<end>.dmp` (user-mode regions only).
 
 **Verified on the Windows 11 Pro lab VM ("Windows1", VirtualBox) on 2026-12-09/10**
 - Python 3.12.10, Chrome 158, Edge; Hindsight 20261100, Volatility 3 2.28.2, Sleuth Kit 4.15.0, WinPmem 4.0 rc2.

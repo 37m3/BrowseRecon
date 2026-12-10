@@ -266,9 +266,14 @@ search (section 8) are where typed prompts can turn up.</p>
 <h2 id="memory">10. Memory analysis (Volatility 3)</h2>
 {% if memory and memory.status == "ran" %}
 <div class="kv"><div>Image</div><div class="mono">{{ memory.image }}</div><div>SHA-256</div><div class="mono">{{ memory.image_sha256 }}</div>
-<div>Volatility 3</div><div>{{ memory.version or "–" }}</div></div>
-<table><tr><th>PID</th><th>Process</th><th>Created</th><th>Status</th><th class="num">Unique URLs</th></tr>
-{% for p in memory.processes %}<tr><td>{{ p.pid }}</td><td class="{{ p.browser }}">{{ p.name }}</td><td>{{ p.create_time }}</td><td>{{ p.status }}</td><td class="num">{{ p.urls|fmtnum }}</td></tr>{% endfor %}</table>
+<div>Volatility 3</div><div>{{ memory.version or "–" }}</div>
+<div>Dumped with</div><div class="mono">{{ memory.plugin or "windows.memmap.Memmap" }}</div></div>
+<p class="note">Processes come from <code>windows.pslist</code> (the kernel's list of running processes) merged with
+<code>windows.psscan</code> (a scan of memory for process structures). On a capture from a running system the list can be cut
+short, so a process found only by psscan is still examined. Processes that had already exited are listed but not dumped.</p>
+<table><tr><th>PID</th><th>Process</th><th>Created</th><th>Exited</th><th>Found by</th><th>Status</th><th class="num">Unique URLs</th></tr>
+{% for p in memory.processes %}<tr class="{{ 'muted' if p.status == 'exited' }}"><td>{{ p.pid }}</td><td class="{{ p.browser }}">{{ p.name }}</td><td>{{ p.create_time }}</td>
+<td>{{ p.exit_time or "" }}</td><td>{{ (p.found_by or ["pslist"])|join(", ") }}</td><td>{{ p.status }}</td><td class="num">{{ p.urls|fmtnum if p.urls is defined else "–" }}</td></tr>{% endfor %}</table>
 <div class="cards">{% for b, s in memory.browsers.items() %}<div class="card"><span class="{{ b }}">{{ b|capitalize }}</span><b>{{ s.unique_urls|fmtnum }}</b>unique URLs in RAM
   <div class="note">{% for d, n in s.top_domains[:10] %}{{ d }} ({{ n }})<br>{% endfor %}</div></div>{% endfor %}</div>
 <p class="note">Includes URLs from Incognito / InPrivate windows, which are never written to disk. Full list: output/memory/memory_urls.csv.</p>
