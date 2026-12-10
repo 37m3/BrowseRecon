@@ -137,3 +137,7 @@ def test_tsk_end_to_end_mocked(case, tmp_path, monkeypatch):
     assert res["recovered_counts"] == {"chrome": 1, "edge": 0}
     assert res["deleted_counts"] == {"chrome": 1, "edge": 1}       # realloc listed, not recovered
     assert res["slack"]["2048"]["sqlite_headers"] == 1
+    assert res["slack"]["2048"]["returncode"] == 0
+    assert res["slack"]["2048"]["bytes"] == 50 and res["slack"]["2048"]["nonzero_bytes"] == 49
+    assert res["slack"]["2048"]["unique_urls"] == 1
+    assert res["unallocated"]["2048"]["unique_urls"] == 1 and res["unallocated"]["2048"]["returncode"] == 0

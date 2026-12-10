@@ -47,6 +47,7 @@ src/browserecon/
   case.py           case folder + case.json
   custody.py        hash-chained append-only log, verify_chain()
   hashing.py        streaming SHA-256
+  soundness.py      forensic soundness criteria (ACPO, ISO/IEC 27037/27041, NIST SP 800-86) checked per case
   extensions.py     extension inventory: built in vs added (Secure Preferences extensions.settings)
   discovery.py      User Data + profiles (Local State info_cache), running-browser check (psutil)
   acquisition.py    copy engine, statuses, manifest CSV, working copy, verify_evidence()
@@ -97,6 +98,14 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
   sideloaded, external, policy, pre-installed, built-in, folder only or residual. Extension installs are now
   timeline events (`extension_installed`). The Extensions count is now registered extensions minus leftover
   entries, which matches Hindsight's "extension (installed)" count (FINAL-001: Chrome 7, Edge 13).
+
+- Forensic soundness section (report section 2, output/analysis/soundness.json): 10 criteria with the standard
+  each comes from and a pass/warn/fail result computed from the case records, plus a per-artifact
+  cross-check against Hindsight.
+- Slack test (C:\evidence\slack.vhd, 64 MB NTFS, 4 KB clusters): 40 files written with URLs then truncated,
+  40 large URL files deleted and 200 small files written. `blkls -s` returned ~1 MB of slack, all zeros;
+  `blkls` (unallocated) still held every deleted URL. Windows 11 zero-fills the tail of the last cluster, so
+  the disk module now also scans unallocated clusters and reports bytes / non-zero bytes / return code.
 
 **Not yet tested**
 - Windows long paths (> 260 chars), E01 images, multiple OS users.

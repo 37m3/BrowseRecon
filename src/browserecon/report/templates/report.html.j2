@@ -53,7 +53,7 @@
   <p>Case <b>{{ case.case_id }}</b> · Examiner {{ case.examiner }} · Report generated {{ generated_utc }} (UTC) · BrowseRecon {{ tool_version }}</p>
 </header>
 <nav>
-  <a href="#case">Case</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
+  <a href="#case">Case</a><a href="#soundness">Soundness</a><a href="#acq">Acquisition</a><a href="#hashes">Hashes</a>
   <a href="#compare">Comparison</a><a href="#timeline">Timeline</a><a href="#hindsight">Hindsight</a>
   <a href="#memory">Memory</a><a href="#disk">Disk</a><a href="#custody">Chain of custody</a>
 </nav>
@@ -80,7 +80,23 @@
   </div>
 </div>
 
-<h2 id="acq">2. Acquisition</h2>
+<h2 id="soundness">2. Forensic soundness</h2>
+{% if soundness %}
+<p>{% for k, v in soundness.summary.items() if v %}<span class="pill {{ {'pass': 'ok', 'warn': 'warn', 'fail': 'bad', 'design': 'na'}[k] }}">{{ v }} {{ k }}</span> {% endfor %}
+<span class="note">Criteria from the ACPO Good Practice Guide (2012), ISO/IEC 27037:2012, ISO/IEC 27041:2015 and NIST SP 800-86, checked against this case's own records.</span></p>
+<table><tr><th>#</th><th>Criterion</th><th>Standard</th><th>How BrowseRecon meets it</th><th>Result for this case</th></tr>
+{% for i in soundness["items"] %}<tr><td>{{ i.id }}</td><td><b>{{ i.criterion }}</b></td><td class="note">{{ i.standards }}</td><td>{{ i.how }}</td>
+  <td><span class="pill {{ {'pass': 'ok', 'warn': 'warn', 'fail': 'bad', 'design': 'na'}[i.status] }}">{{ i.status }}</span> {{ i.evidence }}</td></tr>{% endfor %}
+</table>
+{% if soundness.cross_check %}
+<details><summary>Cross-check with Hindsight ({{ soundness.cross_check|selectattr("match")|list|length }} of {{ soundness.cross_check|length }} match)</summary>
+<table><tr><th>Browser</th><th>Profile</th><th>Artifact</th><th class="num">BrowseRecon</th><th>Hindsight type</th><th class="num">Hindsight</th><th>Match</th></tr>
+{% for c in soundness.cross_check %}<tr><td class="{{ c.browser }}">{{ c.browser }}</td><td>{{ c.profile }}</td><td>{{ c.artifact }}</td><td class="num">{{ c.browserecon|fmtnum }}</td>
+  <td class="mono">{{ c.hindsight_type }}</td><td class="num">{{ c.hindsight|fmtnum }}</td><td>{% if c.match %}<span class="pill ok">yes</span>{% else %}<span class="pill warn">no</span>{% endif %}</td></tr>{% endfor %}
+</table></details>{% endif %}
+{% endif %}
+
+<h2 id="acq">3. Acquisition</h2>
 <div class="cards">
   {% for st, n in status_counts.items() %}<div class="card"><span class="pill s-{{ st }}">{{ st }}</span><b>{{ n|fmtnum }}</b>files</div>{% endfor %}
 </div>
@@ -106,7 +122,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 </table>
 {% endif %}
 
-<h2 id="hashes">3. File hashes</h2>
+<h2 id="hashes">4. File hashes</h2>
 <details><summary>Show all {{ manifest|length|fmtnum }} files</summary>
 <table>
   <tr><th>Browser / profile</th><th>Relative path</th><th class="num">Size</th><th>Modified (UTC)</th><th>SHA-256</th><th>Status</th></tr>
@@ -118,7 +134,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 </table>
 </details>
 
-<h2 id="compare">4. Artifact locations and record counts</h2>
+<h2 id="compare">5. Artifact locations and record counts</h2>
 {% if comparison %}
 <p class="note">Profiles: <span class="chrome">Chrome</span> {{ comparison.profiles.chrome|join(", ") or "none" }} ·
   <span class="edge">Edge</span> {{ comparison.profiles.edge|join(", ") or "none" }}. Counts are summed across profiles and
@@ -165,7 +181,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 {% for c, h in extension_categories.items() %}<tr><td>{{ c }}</td><td>{{ h }}</td></tr>{% endfor %}</table></details>
 {% else %}<p><span class="pill na">Not run</span> Run <code>browserecon compare</code>.</p>{% endif %}
 
-<h2 id="timeline">5. Timeline</h2>
+<h2 id="timeline">6. Timeline</h2>
 {% if timeline %}
 <p class="note">{{ timeline_total|fmtnum }} events (UTC){% if timeline_total > timeline|length %}; first {{ timeline|length|fmtnum }} shown. The full timeline is in output/analysis/timeline.csv{% endif %}.
   Daily activity: <span class="chrome">■ Chrome</span> <span class="edge">■ Edge</span></p>
@@ -188,7 +204,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 </table>
 {% else %}<p><span class="pill na">No events</span></p>{% endif %}
 
-<h2 id="hindsight">6. Hindsight</h2>
+<h2 id="hindsight">7. Hindsight</h2>
 {% if hindsight and hindsight.status == "ran" %}
 <p>Hindsight {{ hindsight.version or "" }} was run on each working copy. Its full output (SQLite) is in <code>output/hindsight/</code>.</p>
 <table><tr><th>Profile</th><th>Status</th><th>Output SHA-256</th><th>Records by type</th></tr>
@@ -199,7 +215,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 {% endfor %}</table>
 {% else %}<p><span class="pill na">Not run</span> {{ hindsight.reason if hindsight else "Run browserecon parse." }}</p>{% endif %}
 
-<h2 id="memory">7. Memory analysis (Volatility 3)</h2>
+<h2 id="memory">8. Memory analysis (Volatility 3)</h2>
 {% if memory and memory.status == "ran" %}
 <div class="kv"><div>Image</div><div class="mono">{{ memory.image }}</div><div>SHA-256</div><div class="mono">{{ memory.image_sha256 }}</div>
 <div>Volatility 3</div><div>{{ memory.version or "–" }}</div></div>
@@ -210,7 +226,7 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 <p class="note">Includes URLs from Incognito / InPrivate windows, which are never written to disk. Full list: output/memory/memory_urls.csv.</p>
 {% else %}<p><span class="pill na">Not run</span> {{ memory.reason if memory else "Optional: browserecon memory --image <file>" }}</p>{% endif %}
 
-<h2 id="disk">8. Disk image analysis (The Sleuth Kit)</h2>
+<h2 id="disk">9. Disk image analysis (The Sleuth Kit)</h2>
 {% if disk and disk.status == "ran" %}
 <div class="kv"><div>Image</div><div class="mono">{{ disk.image }}</div><div>SHA-256</div><div class="mono">{{ disk.image_sha256 }}</div>
 <div>Partition offsets</div><div>{{ disk.offsets|join(", ") }}</div></div>
@@ -219,11 +235,16 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
 {% if disk.deleted %}<table><tr><th>Browser</th><th>Inode</th><th>Path</th><th class="num">Size</th><th>SHA-256 / note</th></tr>
 {% for e in disk.deleted %}<tr><td class="{{ e.browser }}">{{ e.browser }}</td><td class="mono">{{ e.inode }}</td><td class="mono">{{ e.path }}</td>
   <td class="num">{{ e.size|fmtnum }}</td><td class="mono">{{ e.sha256 or e.note }}</td></tr>{% endfor %}</table>{% endif %}
-{% for off, s in disk.slack.items() %}<p>Slack space (offset {{ off }}): {{ s.unique_urls|fmtnum }} unique URL fragments, {{ s.sqlite_headers }} SQLite headers.
-  <span class="note">Top domains: {% for d, n in s.top_domains[:10] %}{{ d }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}</span></p>{% endfor %}
+<table><tr><th>Area</th><th>Offset</th><th class="num">Bytes read</th><th class="num">Non-zero</th><th class="num">Unique URLs</th><th class="num">SQLite headers</th><th>Top domains / note</th></tr>
+{% for label, title in [("slack", "File slack (blkls -s)"), ("unallocated", "Unallocated clusters (blkls)")] %}{% for off, s in (disk[label] or {}).items() %}
+<tr><td>{{ title }}</td><td>{{ off }}</td><td class="num">{{ (s.bytes if s.bytes is defined else s.slack_bytes)|fmtnum }}</td><td class="num">{{ s.nonzero_bytes|fmtnum }}</td>
+  <td class="num">{{ s.unique_urls|fmtnum }}</td><td class="num">{{ s.sqlite_headers|fmtnum }}</td>
+  <td>{% if s.note %}<span class="pill {{ 'bad' if s.returncode else 'na' }}">{{ s.note }}</span> {% endif %}<span class="note">{% for d, n in s.top_domains[:8] %}{{ d }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}</span></td></tr>
+{% endfor %}{% endfor %}</table>
+<p class="note">On Windows NTFS, file slack is often zero-filled when files are written (observed on Windows 11 in the lab test), so remnants of deleted browser data are usually found in unallocated clusters rather than in slack. URL lists: output/disk/*_urls_o*.csv.</p>
 {% else %}<p><span class="pill na">Not run</span> {{ disk.reason if disk else "Optional: browserecon disk --image <file>" }}</p>{% endif %}
 
-<h2 id="custody">9. Chain of custody</h2>
+<h2 id="custody">10. Chain of custody</h2>
 <p>{% if chain_ok %}<span class="pill ok">Hash chain verified</span>{% else %}<span class="pill bad">Hash chain broken</span>
   {% for p in chain_problems %}<br><span class="note">{{ p }}</span>{% endfor %}{% endif %}
   {{ custody|length }} entries in <code>custody/chain_of_custody.jsonl</code>. Each entry includes the SHA-256 of the previous entry.</p>

@@ -116,13 +116,18 @@ def cmd_memory(args, case: Case | None = None) -> int:
 def cmd_disk(args, case: Case | None = None) -> int:
     from .integrations import sleuthkit
     case = case or _case(args)
-    res = sleuthkit.run(case, args.disk_image, offset=args.offset, slack=not args.no_slack,
+    res = sleuthkit.run(case, args.disk_image, offset=args.offset, slack=not args.no_slack, unallocated=not args.no_unallocated,
                         recover_realloc=args.recover_realloc)
     if res["status"] != "ran":
         print(f"Disk analysis {res['status']}: {res.get('reason')}")
         (case.out("disk") / "disk_summary.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
         return 0
     print(f"  deleted entries: {res['deleted_counts']}  recovered: {res['recovered_counts']}")
+    for label in ("slack", "unallocated"):
+        for off, sl in res.get(label, {}).items():
+            print(f"  {label} (offset {off}): rc={sl.get('returncode')} bytes={sl.get('bytes')} "
+                  f"non-zero={sl.get('nonzero_bytes')} unique URLs={sl['unique_urls']} "
+                  f"SQLite headers={sl['sqlite_headers']} {sl.get('note') or ''}")
     return 0
 
 
@@ -130,6 +135,11 @@ def cmd_report(args, case: Case | None = None) -> int:
     from .report.render import render
     case = case or _case(args)
     out = render(case, timeline_limit=args.timeline_limit)
+    sound = json.loads((case.out("analysis") / "soundness.json").read_text(encoding="utf-8"))
+    print("Forensic soundness: " + ", ".join(f"{v} {k}" for k, v in sound["summary"].items() if v))
+    for i in sound["items"]:
+        if i["status"] in ("warn", "fail"):
+            print(f"  {i['status'].upper()} {i['id']} {i['criterion']}: {i['evidence']}")
     print(f"Report: {out}")
     return 0
 
@@ -213,6 +223,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--image", dest="disk_image", required=True)
     sp.add_argument("--offset", type=int, help="Partition start sector (default: from mmls)")
     sp.add_argument("--no-slack", action="store_true", help="Skip the slack-space scan")
+    sp.add_argument("--no-unallocated", action="store_true", help="Skip the unallocated-space scan")
     sp.add_argument("--recover-realloc", action="store_true", help="Also icat reallocated MFT entries")
     sp.set_defaults(func=cmd_disk)
 

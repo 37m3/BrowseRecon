@@ -3,8 +3,10 @@
   mmls                     -> NTFS partition offsets (or use --offset)
   fls -r -d -p -o OFF      -> deleted entries; filtered to Chrome/Edge User Data paths
   icat -o OFF INODE        -> recover each deleted browser file (hashed + logged)
-  blkls -s -o OFF          -> slack space, streamed (never stored whole) and scanned for
+  blkls -s -o OFF          -> file slack, streamed (never stored whole) and scanned for
                               URLs and SQLite headers. Best-effort: fragments only.
+  blkls -o OFF             -> unallocated clusters, scanned the same way. On Windows 10/11 NTFS the
+                              slack is normally zeroed, so deleted browser data survives here instead.
 The image is only ever read. E01 needs a TSK build with libewf.
 """
 from __future__ import annotations
@@ -20,6 +22,19 @@ from pathlib import Path
 from ..case import Case
 from ..hashing import sha256_file
 from .urlscan import scan_stream, top_domains
+
+class _ByteMeter:
+    """Wraps a binary stream; counts bytes and non-zero bytes as they pass to the scanner."""
+
+    def __init__(self, fh):
+        self.fh, self.total, self.nonzero = fh, 0, 0
+
+    def read(self, n: int = -1) -> bytes:
+        b = self.fh.read(n)
+        self.total += len(b)
+        self.nonzero += len(b) - b.count(0)
+        return b
+
 
 BROWSER_PATTERNS = {
     "chrome": re.compile(r"google/chrome/user data/", re.I),
@@ -75,8 +90,35 @@ def _tool(name: str) -> str | None:
     return shutil.which(name)
 
 
+def _scan_blkls(case: Case, blkls: str, flags: list[str], label: str, off: int, image: Path,
+                out_dir: Path, timeout: int) -> dict:
+    """Stream ``blkls`` output (slack with -s, unallocated clusters without) through the URL scanner."""
+    log = case.custody
+    cmd = [blkls, *flags, "-o", str(off), str(image)]
+    log.log(f"disk.{label}.start", details={"cmd": cmd})
+    err_path = out_dir / f"blkls_{label}_stderr_o{off}.txt"
+    with open(err_path, "wb") as err:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err)
+        meter = _ByteMeter(proc.stdout)  # type: ignore[arg-type]
+        urls, sqlite_hits = scan_stream(meter)
+        rc = proc.wait(timeout=timeout)
+    summary = {
+        "returncode": rc, "bytes": meter.total, "nonzero_bytes": meter.nonzero,
+        "unique_urls": len(urls), "sqlite_headers": sqlite_hits, "top_domains": top_domains(urls, 20),
+        "note": (f"blkls failed: see {err_path.name}" if rc != 0 else
+                 f"{label} is all zeros: nothing to recover" if meter.nonzero == 0 else ""),
+    }
+    upath = out_dir / f"{label}_urls_o{off}.csv"
+    with open(upath, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["url", "hits"])
+        w.writerows(sorted(urls.items(), key=lambda x: -x[1]))
+    log.log(f"disk.{label}.done", details={"offset": off, **summary, "csv_sha256": sha256_file(upath)})
+    return summary
+
+
 def run(case: Case, image: str | Path, offset: int | None = None, recover_realloc: bool = False,
-        slack: bool = True, timeout: int = 7200) -> dict:
+        slack: bool = True, unallocated: bool = True, timeout: int = 7200) -> dict:
     log = case.custody
     image = Path(image)
     tools = {t: _tool(t) for t in ("mmls", "fls", "icat", "blkls")}
@@ -103,6 +145,7 @@ def run(case: Case, image: str | Path, offset: int | None = None, recover_reallo
 
     deleted: list[DeletedEntry] = []
     slack_summary: dict = {}
+    unalloc_summary: dict = {}
     for off in offsets:
         cmd = [tools["fls"], "-r", "-d", "-p", "-o", str(off), str(image)]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, errors="replace")
@@ -134,20 +177,11 @@ def run(case: Case, image: str | Path, offset: int | None = None, recover_reallo
             deleted.append(e)
 
         if slack and tools["blkls"]:
-            cmd = [tools["blkls"], "-s", "-o", str(off), str(image)]
-            log.log("disk.slack.start", details={"cmd": cmd})
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            urls, sqlite_hits = scan_stream(proc.stdout)  # type: ignore[arg-type]
-            proc.wait(timeout=timeout)
-            slack_summary[str(off)] = {"unique_urls": len(urls), "sqlite_headers": sqlite_hits,
-                                       "top_domains": top_domains(urls, 20)}
-            spath = out_dir / f"slack_urls_o{off}.csv"
-            with open(spath, "w", newline="", encoding="utf-8") as fh:
-                w = csv.writer(fh)
-                w.writerow(["url", "hits"])
-                w.writerows(sorted(urls.items(), key=lambda x: -x[1]))
-            log.log("disk.slack.done", details={"offset": off, **slack_summary[str(off)],
-                                                "csv_sha256": sha256_file(spath)})
+            slack_summary[str(off)] = _scan_blkls(case, tools["blkls"], ["-s"], "slack", off, image,
+                                                  out_dir, timeout)
+        if unallocated and tools["blkls"]:
+            unalloc_summary[str(off)] = _scan_blkls(case, tools["blkls"], [], "unallocated", off,
+                                                    image, out_dir, timeout)
 
     dpath = out_dir / "deleted_browser_files.csv"
     with open(dpath, "w", newline="", encoding="utf-8") as fh:
@@ -162,6 +196,7 @@ def run(case: Case, image: str | Path, offset: int | None = None, recover_reallo
         "recovered_counts": {b: sum(1 for e in deleted if e.browser == b and e.recovered_path)
                              for b in BROWSER_PATTERNS},
         "slack": slack_summary,
+        "unallocated": unalloc_summary,
     }
     (out_dir / "disk_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     log.log("disk.done", details={"deleted_counts": summary["deleted_counts"],

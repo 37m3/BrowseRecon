@@ -112,6 +112,13 @@ environment (host, OS, OS user, Python, browserecon and every dependency version
 Note: a hash chain makes tampering *detectable*, not impossible. For coursework, record the final
 `entry_hash` in your notes or report so the whole log can be checked against it later.
 
+## Forensic soundness
+
+Section 2 of the report (and `output/analysis/soundness.json`) lists the criteria the tool is built
+to meet, the standard each comes from (ACPO Good Practice Guide 2012, ISO/IEC 27037:2012,
+ISO/IEC 27041:2015, NIST SP 800-86) and a pass / warn / fail result computed from the case's own
+manifest, verify run, custody log and a per-artifact count cross-check against Hindsight.
+
 ## Comparison table
 
 Defined in `src/browserecon/artifacts.py` (single source of truth). Counts come from BrowseRecon's own read-only
@@ -146,8 +153,9 @@ All are detected at run time. If one is missing the step is skipped, logged, and
   deleted unless `--keep-dumps`. URLs from Incognito / InPrivate windows only exist in RAM, so
   this is where they show up. The first run downloads Windows symbol tables and can be slow.
 * **The Sleuth Kit**: `mmls` finds NTFS partitions, `fls -r -d -p` lists deleted entries under the
-  Chrome/Edge User Data paths, `icat` recovers them (hashed and logged), and `blkls -s` streams
-  slack space through a URL / SQLite-header scan. Entries whose MFT record was reallocated are
+  Chrome/Edge User Data paths, `icat` recovers them (hashed and logged), `blkls -s` streams
+  file slack and `blkls` streams unallocated clusters through a URL / SQLite-header scan. On Windows 11
+  NTFS the slack was zero-filled in testing, so remnants of deleted data turn up in unallocated space. Entries whose MFT record was reallocated are
   listed but not recovered (their content belongs to another file) unless `--recover-realloc`.
   Slack-space results are fragments and should be treated as leads. E01 images need a TSK build
   with libewf; otherwise convert to raw first.
