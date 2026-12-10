@@ -85,6 +85,17 @@ def cmd_compare(args, case: Case | None = None) -> int:
     result = build_comparison(case)
     events = build_timeline(case)
     print(format_table(result))
+    print("\nExtensions (built in vs added):")
+    for b, profs in result["extensions"].items():
+        for prof, exts in profs.items():
+            live = [e for e in exts if e["category"] != "residual"]
+            builtin = sum(e["category"] in ("built-in", "pre-installed") for e in live)
+            print(f"  {b}/{prof}: {len(live)} total, {builtin} built in / pre-installed, "
+                  f"{sum(e['added'] for e in live)} added")
+            for e in live:
+                if e["added"]:
+                    print(f"    ADDED  {e['name'] or '?'}  [{e['category']}] {e['id']} "
+                          f"installed {e['install_time_utc'] or '?'}")
     print(f"\nTimeline: {len(events)} events -> output/analysis/timeline.csv")
     return 0
 

@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .artifacts import ARTIFACTS, Artifact
+from .extensions import profile_extensions, summarize
 
 
 @dataclass
@@ -89,23 +90,6 @@ def count_sessions(path: Path) -> int:
     return sum(1 for p in path.iterdir() if p.is_file() and (p.name.startswith(("Session_", "Tabs_"))))
 
 
-def list_extensions(path: Path) -> list[dict]:
-    out = []
-    for ext_dir in sorted(p for p in path.iterdir() if p.is_dir() and p.name != "Temp"):
-        versions = sorted(v for v in ext_dir.iterdir() if v.is_dir())
-        name = version = None
-        if versions:
-            mf = versions[-1] / "manifest.json"
-            if mf.exists():
-                try:
-                    m = json.loads(mf.read_text(encoding="utf-8-sig", errors="replace"))
-                    name, version = m.get("name"), m.get("version")
-                except ValueError:
-                    pass
-        out.append({"id": ext_dir.name, "name": name, "version": version})
-    return out
-
-
 def count_artifact(profile_dir: Path, art: Artifact) -> CountResult:
     rel = _first_existing(profile_dir, art)
     if rel is None:
@@ -131,7 +115,8 @@ def count_artifact(profile_dir: Path, art: Artifact) -> CountResult:
         elif art.key == "sessions":
             res.count = count_sessions(path)
         elif art.key == "extensions":
-            res.count = len(list_extensions(path))
+            exts = [e for e in profile_extensions(profile_dir) if e["category"] != "residual"]
+            res.count, res.extra = len(exts), summarize(exts)
     except (sqlite3.Error, OSError, ValueError) as exc:
         res.error = f"{type(exc).__name__}: {exc}"
     return res

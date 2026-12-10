@@ -47,6 +47,7 @@ src/browserecon/
   case.py           case folder + case.json
   custody.py        hash-chained append-only log, verify_chain()
   hashing.py        streaming SHA-256
+  extensions.py     extension inventory: built in vs added (Secure Preferences extensions.settings)
   discovery.py      User Data + profiles (Local State info_cache), running-browser check (psutil)
   acquisition.py    copy engine, statuses, manifest CSV, working copy, verify_evidence()
   vss.py            Volume Shadow Copy create/delete (Windows, admin)
@@ -91,6 +92,11 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 - Fixed after FINAL-001: the cache count counted files. Windows Chromium uses the block-file cache, where
   small entries live inside data_1..3, so FINAL-001 showed 43/77 while the real entry counts (index header
   `num_entries`, same as Hindsight) are 91/445. Now reads the index header; simple cache counts `<hash>_0` files.
+- Added `extensions.py`: classifies every extension from `Secure Preferences`/`Preferences`
+  (`extensions.settings`: location code, from_webstore, was_installed_by_default) as user-installed,
+  sideloaded, external, policy, pre-installed, built-in, folder only or residual. Extension installs are now
+  timeline events (`extension_installed`). The Extensions count is now registered extensions minus leftover
+  entries, which matches Hindsight's "extension (installed)" count (FINAL-001: Chrome 7, Edge 13).
 
 **Not yet tested**
 - Windows long paths (> 260 chars), E01 images, multiple OS users.

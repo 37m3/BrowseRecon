@@ -36,7 +36,7 @@ def _db(path: Path, ddl: list[str], rows: dict[str, list[tuple]]) -> None:
 
 def make_profile(prof: Path, browser: str, sites: list[str], n_cookies: int, n_downloads: int,
                  n_autofill: int, n_bookmarks: int, extensions: list[tuple[str, str, str]],
-                 offset_min: int = 0) -> None:
+                 offset_min: int = 0, ext_settings: dict | None = None) -> None:
     prof.mkdir(parents=True, exist_ok=True)
     (prof / "Preferences").write_text(json.dumps({"profile": {"name": "Person 1"}}), encoding="utf-8")
 
@@ -103,6 +103,10 @@ def make_profile(prof: Path, browser: str, sites: list[str], n_cookies: int, n_d
         d.mkdir(parents=True, exist_ok=True)
         (d / "manifest.json").write_text(json.dumps({"name": name, "version": ver}), encoding="utf-8")
 
+    if ext_settings is not None:
+        (prof / "Secure Preferences").write_text(json.dumps(
+            {"extensions": {"settings": ext_settings}}), encoding="utf-8")
+
     if browser == "edge":
         _db(prof / "Collections" / "collectionsSQLite", [
             "CREATE TABLE collections(id TEXT, title TEXT)",
@@ -116,11 +120,25 @@ def make_tree(root: Path) -> Path:
     edge_ud = la / "Microsoft" / "Edge" / "User Data"
     chrome_sites = [f"https://www.chrome-site{i}.example/page" for i in range(1, 9)]
     edge_sites = [f"https://www.edge-site{i}.example/page" for i in range(1, 6)]
+    pdf = "mhjfbmdgcfjbbpaeojofohoefgiehjai"   # PDF viewer: component, no Extensions folder
     make_profile(chrome_ud / "Default", "chrome", chrome_sites, 12, 3, 4, 5,
-                 [("aapocclcgogkmnckokdopfmhonfmgoek", "Slides", "0.10")])
+                 [("aapocclcgogkmnckokdopfmhonfmgoek", "Slides", "0.10")],
+                 ext_settings={
+                     "aapocclcgogkmnckokdopfmhonfmgoek": {"location": 6, "from_webstore": True,
+                         "was_installed_by_default": True, "first_install_time": "13370000000000000"},
+                     pdf: {"location": 5, "manifest": {"name": "Chrome PDF Viewer", "version": "1"},
+                           "first_install_time": "13370000000000000"}})
     make_profile(edge_ud / "Default", "edge", edge_sites, 7, 1, 2, 2,
                  [("jmjflgjpcpepeafmmgdpfkogkghcpiha", "Edge relevant text changes", "1.2.0"),
-                  ("odfafepnkmbhccpbejgmiehpchacaeak", "uBlock Origin", "1.60.0")], offset_min=45)
+                  ("odfafepnkmbhccpbejgmiehpchacaeak", "uBlock Origin", "1.60.0")], offset_min=45,
+                 ext_settings={
+                     "jmjflgjpcpepeafmmgdpfkogkghcpiha": {"location": 10, "was_installed_by_default": True,
+                                                          "first_install_time": "13370000000000000"},
+                     "odfafepnkmbhccpbejgmiehpchacaeak": {"location": 1, "from_webstore": True,
+                         "was_installed_by_default": False, "first_install_time": "13370001800000000"},
+                     pdf: {"location": 5, "manifest": {"name": "Microsoft Edge PDF Viewer"},
+                           "first_install_time": "13370000000000000"},
+                     "cjneempfhkonkkbcmnfdibgobmhbagaj": {"disable_reasons": [8192]}})
     for ud, names in ((chrome_ud, {"Default": "Person 1"}), (edge_ud, {"Default": "Profile 1"})):
         (ud / "Local State").write_text(json.dumps({"profile": {"info_cache": {
             k: {"name": v} for k, v in names.items()}}}), encoding="utf-8")

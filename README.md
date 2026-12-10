@@ -127,7 +127,7 @@ queries, so they cross-check Hindsight rather than depend on it.
 | Autofill | `Web Data` | rows in `autofill` |
 | Bookmarks | `Bookmarks` (JSON) | URL nodes |
 | Sessions | `Sessions\Session_*`, `Tabs_*` | files |
-| Extensions | `Extensions\<id>\<version>` | extension folders (names from manifest.json) |
+| Extensions | `Secure Preferences` + `Extensions\<id>` | registered extensions, split into built-in / pre-installed / user-installed / sideloaded / external / policy |
 | Saved logins | `Login Data` | rows in `logins` (never decrypted) |
 | Top sites | `Top Sites` | rows in `top_sites` |
 | Collections (Edge only) | `Collections\collectionsSQLite` | rows in `items` |

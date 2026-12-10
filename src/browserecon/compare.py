@@ -8,7 +8,8 @@ from pathlib import Path
 
 from .artifacts import ARTIFACTS, display_path
 from .case import Case
-from .counting import count_profile, list_extensions
+from .counting import count_profile
+from .extensions import profile_extensions
 from .hashing import sha256_file
 
 BROWSERS = ("chrome", "edge")
@@ -32,8 +33,7 @@ def build_comparison(case: Case) -> dict:
     for b, dirs in profiles.items():
         for d in dirs:
             per_profile[b][d.name] = {k: asdict(v) for k, v in count_profile(d, b).items()}
-            if (d / "Extensions").is_dir():
-                extensions[b][d.name] = list_extensions(d / "Extensions")
+            extensions[b][d.name] = profile_extensions(d)
 
     rows = []
     for art in ARTIFACTS:

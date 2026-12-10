@@ -29,6 +29,8 @@
   .s-SOURCE_CHANGED { background: #fff1c2; color: var(--warn); }
   .s-COPY_MISMATCH, .s-LOCKED_SKIPPED, .bad { background: #ffebe9; color: var(--bad); }
   .na { background: #eaeef2; color: var(--muted); }
+  .warn { background: #fff1c2; color: var(--warn); }
+  tr.muted td { color: var(--muted); }
   .chrome { color: var(--chrome); font-weight: 600; } .edge { color: var(--edge); font-weight: 600; }
   .cards { display: flex; gap: 12px; flex-wrap: wrap; }
   .card { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 150px; }
@@ -140,12 +142,27 @@ SOURCE_CHANGED means the live browser wrote to the file during acquisition; COPY
       </td><td>{{ r.notes }}</td></tr>
   {% endfor %}
 </table>
+<h3>Extensions: built in vs added</h3>
+<p class="note">Category comes from each entry in <code>Secure Preferences</code> / <code>Preferences</code>
+(<code>extensions.settings</code>): the <code>location</code> code, <code>from_webstore</code> and
+<code>was_installed_by_default</code>. Rows marked <span class="pill warn">added</span> were put there by a user, other software or policy.</p>
 {% for b in ["chrome", "edge"] %}{% for prof, exts in comparison.extensions[b].items() %}
-<details><summary class="{{ b }}">{{ b|capitalize }} / {{ prof }}: {{ exts|length }} extensions</summary>
-<table><tr><th>ID</th><th>Name</th><th>Version</th></tr>
-{% for e in exts %}<tr><td class="mono">{{ e.id }}</td><td>{{ e.name or "–" }}</td><td>{{ e.version or "–" }}</td></tr>{% endfor %}
+{% set added = exts|selectattr("added")|list %}
+<details{% if added %} open{% endif %}><summary class="{{ b }}">{{ b|capitalize }} / {{ prof }}: {{ exts|rejectattr("category", "equalto", "residual")|list|length }} extensions,
+  {{ added|length }} added, {{ exts|selectattr("category", "in", ["built-in", "pre-installed"])|list|length }} built in or pre-installed</summary>
+<table><tr><th>Category</th><th>Name</th><th>ID</th><th>Version</th><th>Location</th><th>Store</th><th>Installed (UTC)</th><th>Enabled</th><th>On disk</th></tr>
+{% for e in exts %}<tr{% if e.category == "residual" %} class="muted"{% endif %}>
+  <td>{% if e.added %}<span class="pill warn">added</span> {% endif %}{{ e.category }}</td>
+  <td>{{ e.name or "–" }}</td><td class="mono">{{ e.id }}</td><td>{{ e.version or "–" }}</td>
+  <td>{{ e.location if e.location is not none else "–" }} <span class="note">{{ e.location_label }}</span></td>
+  <td>{{ "yes" if e.from_webstore else ("no" if e.from_webstore is not none else "–") }}</td>
+  <td class="mono">{{ e.install_time_utc or "–" }}</td>
+  <td>{{ "yes" if e.enabled else ("no" if e.enabled is not none else "–") }}</td>
+  <td>{{ "yes" if e.on_disk else "no" }}</td></tr>{% endfor %}
 </table></details>
 {% endfor %}{% endfor %}
+<details><summary>Category meanings</summary><table>
+{% for c, h in extension_categories.items() %}<tr><td>{{ c }}</td><td>{{ h }}</td></tr>{% endfor %}</table></details>
 {% else %}<p><span class="pill na">Not run</span> Run <code>browserecon compare</code>.</p>{% endif %}
 
 <h2 id="timeline">5. Timeline</h2>

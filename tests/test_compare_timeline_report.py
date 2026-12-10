@@ -22,7 +22,9 @@ def test_comparison_counts(case, source_tree):
     assert rows["autofill"]["edge_count"] == 2
     assert rows["bookmarks"]["chrome_count"] == 5
     assert rows["sessions"]["edge_count"] == 2
-    assert rows["extensions"]["edge_count"] == 2
+    assert rows["extensions"]["edge_count"] == 3                   # residual entry excluded
+    assert rows["extensions"]["chrome_count"] == 2
+    assert next(iter(rows["extensions"]["edge_profiles"].values()))["extra"] == {"user_installed": 1, "built_in": 2}
     assert rows["collections"]["chrome_path"] == "n/a" and rows["collections"]["edge_count"] == 2
     assert rows["history"]["edge_path"].startswith(r"%LOCALAPPDATA%\Microsoft\Edge")
     assert "Edge only" in format_table(build_comparison(case))
@@ -50,3 +52,14 @@ def test_report_renders(case, source_tree):
               "Hash chain verified", "Not run"):
         assert s in html
     assert "<script>alert" not in html
+
+
+def test_extension_install_in_timeline_and_report(case, source_tree):
+    events = build_timeline(_acquired(case, source_tree))
+    ext = [e for e in events if e["event"] == "extension_installed"]
+    ublock = [e for e in ext if e["title"] == "uBlock Origin"]
+    assert len(ublock) == 1 and "category=user-installed" in ublock[0]["detail"]
+    assert not any("cjneempfhkonkkbcmnfdibgobmhbagaj" in (e["url"] or "") for e in ext)
+    build_comparison(case)
+    html = render(case).read_text(encoding="utf-8")
+    assert "built in vs added" in html and "user-installed" in html

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from ..extensions import CATEGORY_HELP
 from .. import __version__
 from ..case import Case
 from ..custody import read_entries, verify_chain
@@ -55,6 +56,7 @@ def gather(case: Case, timeline_limit: int = 3000) -> dict:
         "comparison": _json(case.root / "output" / "analysis" / "comparison.json"),
         "timeline": timeline[:timeline_limit] if timeline_limit else timeline,
         "timeline_total": len(timeline),
+        "extension_categories": CATEGORY_HELP,
         "timeline_event_types": sorted({e["event"] for e in timeline}),
         "activity": [(d, per_day[d].get("chrome", 0), per_day[d].get("edge", 0)) for d in days],
         "activity_max": max_day or 1,

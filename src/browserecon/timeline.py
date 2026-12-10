@@ -13,6 +13,7 @@ from pathlib import Path
 from .case import Case
 from .compare import working_profiles
 from .counting import open_sqlite
+from .extensions import profile_extensions
 from .hashing import sha256_file
 from .timeutil import iso, webkit_to_datetime
 
@@ -90,6 +91,13 @@ def profile_events(browser: str, prof: Path) -> list[Event]:
                     walk(root, k)
         except (ValueError, OSError):
             pass
+    for e in profile_extensions(prof):
+        if e["install_time_utc"] and e["category"] != "residual":
+            ev.append(Event(e["install_time_utc"], browser, p, "extension_installed",
+                            f"chrome-extension://{e['id']}", e["name"],
+                            f"category={e['category']} location={e['location']} "
+                            f"from_webstore={e['from_webstore']} enabled={e['enabled']}",
+                            "Secure Preferences:extensions.settings"))
     return ev
 
 
