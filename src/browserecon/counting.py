@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
+import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,13 +57,30 @@ def count_bookmarks(path: Path) -> tuple[int, dict[str, int]]:
     return urls, {"folders": folders}
 
 
-def count_cache(path: Path) -> int:
-    skip = {"index", "the-real-index"}
-    n = 0
-    for p in path.rglob("*"):
-        if p.is_file() and p.name not in skip and "index-dir" not in p.parts:
-            n += 1
-    return n
+BLOCKFILE_MAGIC = 0xC103CAC3
+SIMPLE_ENTRY = re.compile(r"^[0-9a-f]{16}_0$")
+
+
+def count_cache(path: Path) -> tuple[int, dict[str, int]]:
+    """Count cache *entries*, not files.
+
+    Block-file cache (Chromium's default on Windows): the ``index`` header holds
+    num_entries (magic, version, num_entries as little-endian 32-bit ints). Small entries
+    live inside data_1..data_3, so counting files would be wrong.
+    Simple cache: one ``<16 hex>_0`` file per entry (``_1`` and ``_s`` belong to the same entry).
+    """
+    files = [p for p in path.rglob("*") if p.is_file()]
+    index = path / "index"
+    if index.is_file():
+        with index.open("rb") as fh:
+            head = fh.read(12)
+        if len(head) == 12:
+            magic, _version, entries = struct.unpack("<IIi", head)
+            if magic == BLOCKFILE_MAGIC:
+                ext = sum(1 for p in files if p.name.startswith("f_"))
+                return entries, {"blockfile": 1, "external_f_files": ext, "files": len(files)}
+    entries = sum(1 for p in files if SIMPLE_ENTRY.match(p.name))
+    return entries, {"simple_cache": 1, "files": len(files)}
 
 
 def count_sessions(path: Path) -> int:
@@ -108,7 +127,7 @@ def count_artifact(profile_dir: Path, art: Artifact) -> CountResult:
         elif art.key == "bookmarks":
             res.count, res.extra = count_bookmarks(path)
         elif art.key == "cache":
-            res.count = count_cache(path)
+            res.count, res.extra = count_cache(path)
         elif art.key == "sessions":
             res.count = count_sessions(path)
         elif art.key == "extensions":

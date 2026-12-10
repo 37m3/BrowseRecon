@@ -84,18 +84,23 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 - Disk (1 GB NTFS test VHD): deleted Edge `History` and `Top Sites` found and recovered. The deleted Chrome
   files were not found because NTFS reused their MFT entries (46, 48) for new directories (`istat` shows
   "Microsoft"/"Edge", sequence 1/2). Not a tool bug; a real limit of deleted-file recovery.
+- FINAL-001 (browsers closed, after a bookmark, a form fill and one extension in each browser):
+  2,120 files all OK, verify OK, custody chain OK, 85 timeline events. Bookmarks 1/1, autofill 3/3.
 - Fixed after the VM run: URL scanner glued neighbouring strings across apostrophes and could drop a
   balanced closing parenthesis.
+- Fixed after FINAL-001: the cache count counted files. Windows Chromium uses the block-file cache, where
+  small entries live inside data_1..3, so FINAL-001 showed 43/77 while the real entry counts (index header
+  `num_entries`, same as Hindsight) are 91/445. Now reads the index header; simple cache counts `<hash>_0` files.
 
 **Not yet tested**
 - Windows long paths (> 260 chars), E01 images, multiple OS users.
 
 ## Next steps
 
-1. In the VM: `cd C:\BrowseRecon; git pull` to get the URL scanner fix.
-2. Add a bookmark and a form fill in each browser (counts were 0), then run a new case.
-3. Optional: re-run `browserecon memory` on a new case to get clean URL lists (takes ~40 min for 18 processes).
-4. Use the LAB-001 / LAB-003 reports and the findings above for the written analysis.
+1. In the VM: `cd C:\BrowseRecon; git pull`, then `browserecon compare` and `browserecon report` on FINAL-001
+   to refresh the cache counts (no re-acquisition needed).
+2. Optional: re-run `browserecon memory` on a new case to get clean URL lists (takes ~40 min for 18 processes).
+3. Use the FINAL-001, LAB-001 / LAB-003 reports and the findings above for the written analysis.
 
 ## Conventions
 

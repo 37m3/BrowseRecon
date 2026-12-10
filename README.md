@@ -123,7 +123,7 @@ queries, so they cross-check Hindsight rather than depend on it.
 | Visits | `History` | rows in `visits`, plus `SUM(urls.visit_count)` |
 | Downloads | `History` | rows in `downloads` |
 | Cookies | `Network\Cookies` (older: `Cookies`) | rows in `cookies` |
-| Cache | `Cache\Cache_Data` | cache entry files |
+| Cache | `Cache\Cache_Data` | cache entries (block-file index header, or `<hash>_0` files) |
 | Autofill | `Web Data` | rows in `autofill` |
 | Bookmarks | `Bookmarks` (JSON) | URL nodes |
 | Sessions | `Sessions\Session_*`, `Tabs_*` | files |
