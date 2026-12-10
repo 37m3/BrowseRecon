@@ -132,6 +132,8 @@ def cmd_aichat(args, case: Case | None = None) -> int:
               f"indexeddb_records={s['indexeddb_records']}")
         for c in e["conversations"]:
             print(f"    {c['service']} {c['conversation_id']}  \"{c['title'] or ''}\"  first {c['first_utc']}")
+        for t in e["typed_text"]:
+            print(f"    typed on {t['domain']} ({t['field_label']}) at {t['created_utc']}: {t['text'][:120]}")
     return 0
 
 
