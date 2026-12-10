@@ -114,6 +114,14 @@ def cmd_memory(args, case: Case | None = None) -> int:
     case = case or _case(args)
     from .keywords import load_keywords
     kws = load_keywords(getattr(args, "keyword", None), getattr(args, "keywords_file", None))
+    if getattr(args, "demo", False) or str(args.memory_image or "").lower() == "demo":
+        from . import demo_memory
+        args.memory_image = str(demo_memory.make_image(case.root / "demo" / "SYNTHETIC_DEMO_memory.img"))
+        kws = kws or demo_memory.DEMO_KEYWORDS
+        print("*** SYNTHETIC DEMO memory image (not a real capture): " + args.memory_image + " ***")
+    elif not args.memory_image:
+        print("Error: --image is required (or --demo for the synthetic demo image)", file=sys.stderr)
+        return 2
     res = volatility.run(case, args.memory_image, keep_dumps=args.keep_dumps, max_pids=args.max_pids,
                          keywords=kws or None, dump_method=getattr(args, "dump_method", "vad"),
                          psscan=not getattr(args, "no_psscan", False),
@@ -357,7 +365,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("memory", help="Volatility 3: browser URLs in a memory image")
     case_args(sp)
-    sp.add_argument("--image", dest="memory_image", required=True)
+    sp.add_argument("--image", dest="memory_image", help="Memory image (raw / .mem / .vmem / .dmp)")
+    sp.add_argument("--demo", action="store_true",
+                    help="Use a small SYNTHETIC demo image (not a real capture) to show the memory step in seconds")
     sp.add_argument("--keep-dumps", action="store_true", help="Keep per-process dumps (large)")
     sp.add_argument("--max-pids", type=int)
     sp.add_argument("--dump-method", choices=["vad", "memmap"], default="vad",
@@ -427,7 +437,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--case-dir", required=True)
     sp.add_argument("--notes")
     acquire_args(sp)
-    sp.add_argument("--memory-image"); sp.add_argument("--disk-image")
+    sp.add_argument("--memory-image", help="Memory image, or 'demo' for the SYNTHETIC demo image")
+    sp.add_argument("--disk-image")
     sp.add_argument("--offset", type=int); sp.add_argument("--no-slack", action="store_true")
     sp.add_argument("--no-unallocated", action="store_true")
     sp.add_argument("--recover-realloc", action="store_true")

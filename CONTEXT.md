@@ -59,6 +59,7 @@ src/browserecon/
   vss.py            Volume Shadow Copy create/delete (Windows, admin)
   deleted_history.py  deleted rows carved from History free space (+ -journal/-wal), last "Clear browsing
                     data" time from Preferences
+  demo_memory.py    SYNTHETIC demo memory image (memory --demo): own format, no Volatility, labelled everywhere
   wizard.py         guided run when `browserecon` / `python BrowseRecon.py` is started with no arguments
   imaging.py        disk/volume imager: raw dd-style (hash while reading, zero-fill bad sectors, verify),
                     optional E01 via ewfacquire (libewf); --vss for a live volume
@@ -69,7 +70,7 @@ src/browserecon/
   timeutil.py       WebKit epoch (microseconds since 1601) <-> UTC
   integrations/     deps.py, hindsight.py, volatility.py, sleuthkit.py, urlscan.py
   report/           render.py + templates/report.html.j2 (self-contained HTML)
-tests/              90 pytest tests; fixtures/make_profiles.py builds synthetic Chrome + Edge profiles
+tests/              92 pytest tests; fixtures/make_profiles.py builds synthetic Chrome + Edge profiles
 ```
 
 Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSERECON_VOL`.
@@ -77,7 +78,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 ## Status (2026-12-10)
 
 **Done and verified on Linux with synthetic data**
-- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 90 tests pass on Linux (on Windows 2 are skipped: the Linux-only real-TSK test and one other platform-specific test).
+- Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 92 tests pass on Linux (on Windows 2 are skipped: the Linux-only real-TSK test and one other platform-specific test).
 - Hindsight 2026.11 (real install) runs on both profiles. On the synthetic data it only reports
   bookmarks, because the fixture History DB has a minimal schema; real profiles will parse fully.
 - The Sleuth Kit 4.12 (real) recovered a deleted History file from a FAT test image with a matching SHA-256.
@@ -88,7 +89,7 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 
 **Verified on the Windows 11 Pro lab VM ("Windows1", VirtualBox) on 2026-12-09/10**
 - Python 3.12.10, Chrome 158, Edge; Hindsight 20261100, Volatility 3 2.28.2, Sleuth Kit 4.15.0, WinPmem 4.0 rc2.
-- `pytest` at that time: 34 passed, 1 skipped (the Linux-only real-TSK test). The suite has since grown to 90.
+- `pytest` at that time: 34 passed, 1 skipped (the Linux-only real-TSK test). The suite has since grown to 92.
 - LAB-001 (browsers closed): 1,093 files, all OK, verify OK, Hindsight OK for both profiles.
 - LAB-002 (browsers running, default mode): refused, exit code 3.
 - LAB-003 (`--live-mode shadow`): 1,124 files, 66 `VIA_VSS`, 0 mismatches; shadow copy created and deleted.

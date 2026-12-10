@@ -143,8 +143,14 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
         merge: bool = True) -> dict:
     log = case.custody
     image = Path(image)
+    from .. import demo_memory
+    synthetic = demo_memory.is_synthetic(image)
     dep = detect_volatility()
-    if not dep.available:
+    if synthetic:
+        log.log("memory.synthetic", target=str(image), level="WARN", details={
+            "note": "SYNTHETIC DEMO IMAGE, not a real memory capture: Volatility is not run; the image's "
+                    "process table stands in for pslist/psscan and its blocks for the process dumps"})
+    elif not dep.available:
         log.log("memory.skipped", details={"reason": "volatility3 not installed"}, level="WARN")
         return {"status": "not_run", "reason": f"Volatility 3 not found ({dep.hint})"}
     if not image.exists():
@@ -155,6 +161,12 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
     log.log("memory.image", target=str(image), details={"sha256": img_hash, "size": image.stat().st_size,
                                                          "volatility3": dep.version})
     base = _vol_cmd(dep.location) + ["-q", "-f", str(image)]
+    blocks: dict[int, bytes] = {}
+    if synthetic:
+        listed, scanned, blocks = demo_memory.read_image(image)
+        return _after_listing(case, image, img_hash, dep, listed, scanned if psscan else [], base, out_dir,
+                              keep_dumps, max_pids, timeout, keywords, dump_method, browsers, pids, merge,
+                              blocks=blocks)
 
     cmd = base + ["-r", "json", "windows.pslist.PsList"]
     log.log("memory.pslist.start", details={"cmd": cmd})
@@ -176,6 +188,14 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
             log.log("memory.psscan.error", details={"stderr": ps.stderr[-2000:]}, level="WARN")
         scanned = parse_pslist_json(ps.stdout, "psscan")
         log.log("memory.psscan.done", details={"browser_processes": len(scanned)})
+    return _after_listing(case, image, img_hash, dep, listed, scanned, base, out_dir, keep_dumps, max_pids,
+                          timeout, keywords, dump_method, browsers, pids, merge)
+
+
+def _after_listing(case, image, img_hash, dep, listed, scanned, base, out_dir, keep_dumps, max_pids,
+                   timeout, keywords, dump_method, browsers, pids, merge, blocks=None) -> dict:
+    log = case.custody
+    synthetic = blocks is not None
     procs = merge_process_lists(listed, scanned)
     only_scan = [p["pid"] for p in procs if p["found_by"] == ["psscan"] and not p.get("exit_time")]
     if only_scan:
@@ -211,13 +231,18 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
                                          "note": "processes not selected now keep their earlier results "
                                                  "for the same image (same SHA-256)"})
     for p in live:
-        if p["found_by"] == ["psscan"]:
+        if synthetic:                  # demo: the image's block for this PID stands in for the dump
+            p["dump_plugin"] = "synthetic block (no Volatility)"
+            (dump_dir / f"pid.{p['pid']}.synthetic.dmp").write_bytes(blocks.get(p["pid"], b""))
+            r = subprocess.CompletedProcess([], 0, "", "")
+        elif p["found_by"] == ["psscan"]:
             p["dump_plugin"] = SCAN_PLUGIN
             cmd = base + ["-p", str(PLUGIN_DIR), "-o", str(dump_dir), SCAN_PLUGIN, "--pid", str(p["pid"])]
         else:
             p["dump_plugin"] = plugin
             cmd = base + ["-o", str(dump_dir), plugin, "--pid", str(p["pid"]), "--dump"]
-        r = _run(cmd, timeout)
+        if not synthetic:
+            r = _run(cmd, timeout)
         dumps = sorted(dump_dir.glob(f"pid.{p['pid']}.*"))
         if not dumps:
             p["status"] = "dump_failed"
@@ -285,8 +310,10 @@ def run(case: Case, image: str | Path, keep_dumps: bool = False, max_pids: int |
         log.log("memory.keywords", target=str(kpath),
                 details={"keywords": keywords, "matches": kw_counts, "csv_sha256": kw_summary["csv_sha256"]})
     summary = {
-        "status": "ran", "image": str(image), "image_sha256": img_hash, "version": dep.version,
-        "dump_method": dump_method, "plugin": plugin,
+        "status": "ran", "image": str(image), "image_sha256": img_hash,
+        "version": "not used (synthetic demo image)" if synthetic else dep.version,
+        "synthetic": synthetic,
+        "dump_method": dump_method, "plugin": "synthetic" if synthetic else plugin,
         "selection": {"browsers": browsers, "pids": pids} if (browsers or pids) else None,
         "processes": procs,
         "browsers": {b: {"unique_urls": len(c), "top_domains": top_domains(c, 20)}

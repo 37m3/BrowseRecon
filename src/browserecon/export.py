@@ -135,12 +135,13 @@ def build_tables(case: Case) -> list[Table]:
 
     # 5. Memory
     mem = d.get("memory") or {}
+    demo = "SYNTHETIC DEMO DATA (made-up memory image, not a real capture). " if mem.get("synthetic") else ""
     tables.append(_from_csv("Memory keyword hits", "05_memory/keyword_hits.csv",
-                            out / "memory" / "memory_keyword_hits.csv", "Examiner keywords found in browser process memory."))
+                            out / "memory" / "memory_keyword_hits.csv", demo + "Examiner keywords found in browser process memory."))
     tables.append(_from_csv("Memory URLs", "05_memory/urls.csv", out / "memory" / "memory_urls.csv",
-                            "Web addresses found in browser process memory."))
+                            demo + "Web addresses found in browser process memory."))
     tables.append(_dicts("Memory processes", "05_memory/processes.csv", mem.get("processes") or [],
-                         "Browser processes in the memory image and whether each was examined."))
+                         demo + "Browser processes in the memory image and whether each was examined."))
 
     # 6. Disk
     disk = d.get("disk") or {}

@@ -31,6 +31,7 @@ CARD_ICONS = {'AI chatbot use': '🤖',
     'Downloads': '📥',
     'Browser add-ons installed by someone': '🧩',
     'Words searched for by the examiner': '🔎',
+    'Computer memory (RAM) - SYNTHETIC DEMO': '🧪',
     'Computer memory (RAM)': '🧠',
     'Deleted browser files (disk image)': '💽',
     'Saved passwords': '🔑',
@@ -154,7 +155,8 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
         for t in _dedupe_texts([x.encode().decode("unicode_escape", "ignore") if "\\" in x else x
                                 for x in texts]):
             ai_items.append({"browser": b, "quote": t, "text":
-                f"A chatbot prompt sent from {_bname(b)} was found in the computer's memory (RAM):"})
+                ("SYNTHETIC DEMO DATA (made-up memory image, not a real capture): " if mem.get("synthetic") else "")
+                + f"A chatbot prompt sent from {_bname(b)} was found in the computer's memory (RAM):"})
     if ai_items:
         cards.append({"title": "AI chatbot use", "ref": "#aichat", "items": ai_items})
     elif ai:
@@ -277,7 +279,8 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
         for b, counts in (mem_kw.get("matches") or {}).items():
             found = {k: n for k, n in counts.items() if n}
             if found:
-                items.append({"browser": b, "text": f"In {_bname(b)}'s memory (RAM): "
+                items.append({"browser": b, "text": ("SYNTHETIC DEMO DATA: " if mem.get("synthetic") else "")
+                              + f"In {_bname(b)}'s memory (RAM): "
                               + ", ".join(f"“{k}” {_plural(n, 'time')}" for k, n in found.items()) + "."})
         if items:
             cards.append({"title": "Words searched for by the examiner", "ref": "#keywords", "items": items})
@@ -285,6 +288,10 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
     # --- memory and disk ---------------------------------------------------------------------
     if mem.get("status") == "ran":
         items = []
+        if mem.get("synthetic"):
+            items.append({"text": "SYNTHETIC DEMO DATA: this memory image was made up by BrowseRecon "
+                                  "(browserecon memory --demo) to show how the memory step works. It is not a "
+                                  "capture of this computer and proves nothing about this case."})
         for b, v in (mem.get("browsers") or {}).items():
             if v.get("examined") == 0 and v.get("not_selected"):
                 items.append({"browser": b, "text": f"{_bname(b)}: not examined in this memory run "
@@ -302,7 +309,8 @@ def build_findings(d: dict, timeline: list[dict]) -> dict:
                                   "websites use internally (scripts, settings, standards). Memory can also hold "
                                   "private-window (Incognito / InPrivate) browsing, which is never saved to disk, "
                                   "so the full list is worth checking for sites that are missing from the history."})
-        cards.append({"title": "Computer memory (RAM)", "ref": "#memory", "items": items})
+        cards.append({"title": "Computer memory (RAM)" + (" - SYNTHETIC DEMO" if mem.get("synthetic") else ""),
+                      "ref": "#memory", "items": items})
     disk = d.get("disk") or {}
     if disk.get("status") == "ran":
         cards.append({"title": "Deleted browser files (disk image)", "ref": "#disk", "items": [

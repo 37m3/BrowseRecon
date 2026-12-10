@@ -286,6 +286,17 @@ All are detected at run time. If one is missing the step is skipped, logged, and
   `--browser edge` later (or `--pid N`). A later pass of the **same image** keeps the earlier
   pass's results for the processes it skips, so both browsers end up in one summary
   (`--no-merge` turns this off; the merge is logged as `memory.merge`).
+* **Synthetic memory demo** (`browserecon memory --case <case> --demo`, or `--memory-image demo`
+  in `run-all`, or `demo` in the guided run): for showing the memory step without waiting
+  35-60 minutes. It writes `<case>\demo\SYNTHETIC_DEMO_memory.img`, a small file in BrowseRecon's
+  own made-up format (**not a Windows memory image and not a capture of any computer**) holding a
+  process table and a block of bytes per Chrome / Edge process with demo URLs, demo chatbot prompts
+  and "Incognito-only" demo pages. Volatility is not run on it: the table stands in for
+  pslist/psscan and the blocks for the dumps; the URL / keyword scanning, CSVs, report and export
+  are the real code. Everything is labelled: `"synthetic": true` in memory_summary.json, a
+  `memory.synthetic` WARN entry in the chain of custody, a red "SYNTHETIC DEMO DATA" banner in report
+  section 11, "SYNTHETIC DEMO" on the Findings cards and in the export's memory tab descriptions.
+  Do not use it in a real case.
 * **The Sleuth Kit**: `mmls` finds NTFS partitions, `fls -r -d -p` lists deleted entries under the
   Chrome/Edge User Data paths, `icat` recovers them (hashed and logged), `blkls -s` streams
   file slack and `blkls` streams unallocated clusters through a URL / SQLite-header scan. On Windows 11
@@ -342,7 +353,7 @@ pip install -e .[dev]
 pytest
 ```
 
-90 tests using synthetic profiles built with real Chromium table names (no personal data).
+92 tests using synthetic profiles built with real Chromium table names (no personal data).
 They cover hashing, every acquisition status, originals left unchanged, evidence read-only,
 custody tamper detection (edited and deleted lines), comparison counts, timeline ordering,
 report rendering, the Findings tab, the export, the disk imager (hashes, bad-sector zero fill, refusals), deleted-row carving of History, and Hindsight / Volatility / TSK with their subprocess calls mocked. One test

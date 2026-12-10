@@ -93,10 +93,11 @@ def run(inp=input, open_report: bool = True) -> int:
     a["skip_cache"] = not _yes("Include the browser cache (slower, bigger)?", False, inp)
     kw = _ask("Keywords to search for, separated by commas (optional)", "", inp)
     a["keywords"] = [k.strip() for k in kw.split(",") if k.strip()]
-    a["memory_image"] = _ask("Memory image to analyse with Volatility (optional, Enter to skip)", "", inp)
+    a["memory_image"] = _ask("Memory image to analyse with Volatility (optional, Enter to skip, "
+                             "'demo' = synthetic demo image)", "", inp)
     a["disk_image"] = _ask("Disk image to analyse with The Sleuth Kit (optional, Enter to skip)", "", inp)
     for k in ("memory_image", "disk_image"):
-        if a[k] and not Path(a[k]).exists():
+        if a[k] and not (k == "memory_image" and a[k].lower() == "demo") and not Path(a[k]).exists():
             print(f"  {a[k]} not found: skipped")
             a[k] = ""
     argv = build_argv(a)
