@@ -143,3 +143,30 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 - Never open anything under `evidence/` or the live `User Data` for writing.
 - Add new artifacts in `artifacts.py` and a matching assertion in `tests/test_compare_timeline_report.py`.
 - Re-run `pytest` before pushing.
+
+**AI-001: ChatGPT prompt test (2026-12-10, logged-out ChatGPT, Win 11 VM)**
+Prompts: Chrome "BrowseRecon test prompt alpha: explain how NTFS stores deleted files in three
+sentences" (02:03 UTC); Edge "BrowseRecon test prompt bravo: list five browser artifacts useful in
+digital forensics" (02:04 UTC). RAM captured with WinPmem while both were open (C:\evidence\mem_ai.raw).
+
+| Source | Chrome | Edge |
+|---|---|---|
+| History | visit + conversation ID 6b1a0874-… (/uc/ path) | visit + conversation ID 6b1a08ac-… |
+| Page title | generic "ChatGPT: Chat, Work, Create & Code with AI" (no per-chat title when logged out) | same |
+| Cookies | 7 chatgpt.com cookies (names only) | 7 |
+| Local Storage | noAuthUserMessageCount = 1; composerDraft/v1 key deleted (draft cleared on send) | same |
+| Session Storage | no prompt | no prompt |
+| IndexedDB | no chatgpt.com database | none |
+| Web Data (typed text) | nothing (Chrome keeps no such table) | FULL PROMPT + time 02:04:35 UTC, field "Chat with ChatGPT" (autofill_edge_field_values) |
+| Keyword search of profile files | no hits | hits only in Web Data |
+| RAM | FULL PROMPT: browser process 9928 and two renderers (9260, 10712) as JSON `"prompt":"…"` with conversation/send IDs | FULL PROMPT: renderer 10732 (JSON `"prompt"`) and browser process 11588 |
+
+Lessons from the RAM runs (all fixed in the tool):
+- pslist was cut short on this live capture (list stops ~01:38 UTC) and missed all running Chrome
+  processes -> merge with psscan (44 vs 27 browser processes found).
+- memmap dumps include kernel pages shared by all processes (clipboard text appeared in every dump)
+  -> default to vadinfo (user-mode regions only).
+- vadinfo crashed with UnicodeEncodeError on Edge's main process -> force UTF-8, scan partial dumps.
+- vadinfo/memmap --pid cannot reach psscan-only processes -> bundled plugin
+  browserecon_vads.ScanVadDump (pool scan + vadinfo's dump routine).
+- --browser / --pid select processes; a Chrome-only pass took ~26 min, a full pass ~35-60 min.
