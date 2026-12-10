@@ -62,7 +62,7 @@ tests/              35 pytest tests; fixtures/make_profiles.py builds synthetic 
 
 Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSERECON_VOL`.
 
-## Status (2026-12-09)
+## Status (2026-12-10)
 
 **Done and verified on Linux with synthetic data**
 - Full pipeline (`browserecon run-all --source-root ...`) end to end; originals unchanged; 35 tests pass.
@@ -72,26 +72,30 @@ Env overrides for tools installed elsewhere: `BROWSERECON_HINDSIGHT`, `BROWSEREC
 - Volatility 3: mocked tests only (no memory image yet). Commands checked against the current
   Volatility 3 source (`windows.pslist.PsList`, `windows.memmap.Memmap --pid N --dump` -> `pid.N.dmp`).
 
-**Not yet tested**
-- Live Windows path (`%LOCALAPPDATA%`), `--live-mode shadow` (VSS), Windows long paths, real profiles.
+**Verified on the Windows 11 Pro lab VM ("Windows1", VirtualBox) on 2026-12-09/10**
+- Python 3.12.10, Chrome 158, Edge; Hindsight 20261100, Volatility 3 2.28.2, Sleuth Kit 4.15.0, WinPmem 4.0 rc2.
+- `pytest`: 34 passed, 1 skipped (the Linux-only real-TSK test).
+- LAB-001 (browsers closed): 1,093 files, all OK, verify OK, Hindsight OK for both profiles.
+- LAB-002 (browsers running, default mode): refused, exit code 3.
+- LAB-003 (`--live-mode shadow`): 1,124 files, 66 `VIA_VSS`, 0 mismatches; shadow copy created and deleted.
+  A Chrome visit made seconds before was not yet on disk (held in memory).
+- Memory (14.4 GB WinPmem image): 18/18 browser processes scanned; 7,363 (Chrome) and 8,920 (Edge)
+  unique URLs; pages opened only in Incognito / InPrivate were found in RAM.
+- Disk (1 GB NTFS test VHD): deleted Edge `History` and `Top Sites` found and recovered. The deleted Chrome
+  files were not found because NTFS reused their MFT entries (46, 48) for new directories (`istat` shows
+  "Microsoft"/"Edge", sequence 1/2). Not a tool bug; a real limit of deleted-file recovery.
+- Fixed after the VM run: URL scanner glued neighbouring strings across apostrophes and could drop a
+  balanced closing parenthesis.
 
-**In progress**
-- Windows 11 Pro lab VM ("Windows1" in VirtualBox) is being installed. The owner handles the license
-  screen and account/password. Mouse clicks do not reach the guest via computer control; keyboard works.
+**Not yet tested**
+- Windows long paths (> 260 chars), E01 images, multiple OS users.
 
 ## Next steps
 
-1. Finish the VM install; install Python 3.12+, Git, Chrome (Edge is built in).
-2. `git clone` the repo, `pip install -e .[dev]`, `pip install pyhindsight volatility3`, install TSK and
-   add it to PATH, then `browserecon deps`.
-3. Generate known test activity in each browser: a few known sites, one Incognito / InPrivate window,
-   a download, a bookmark, a form fill, one extension.
-4. Run `browserecon run-all` with browsers closed; then again with them open using `--live-mode shadow`
-   (as Administrator) and check the `SOURCE_CHANGED` / `VIA_VSS` handling.
-5. Capture RAM (WinPmem or DumpIt) while browsers are open, including an InPrivate window, and run
-   `browserecon memory`. Image the VM disk (FTK Imager or the VirtualBox disk converted to raw) after
-   deleting some history, and run `browserecon disk`.
-6. Use the report and comparison table as the basis of the written analysis.
+1. In the VM: `cd C:\BrowseRecon; git pull` to get the URL scanner fix.
+2. Add a bookmark and a form fill in each browser (counts were 0), then run a new case.
+3. Optional: re-run `browserecon memory` on a new case to get clean URL lists (takes ~40 min for 18 processes).
+4. Use the LAB-001 / LAB-003 reports and the findings above for the written analysis.
 
 ## Conventions
 

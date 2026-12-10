@@ -5,17 +5,23 @@ import re
 from collections import Counter
 from typing import BinaryIO, Iterable
 
-URL_ASCII = re.compile(rb"https?://[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]{4,2048}")
+# Apostrophes are left out on purpose: they are legal in URLs but rare, and in memory
+# they usually separate neighbouring strings, which otherwise get glued onto the URL.
+URL_ASCII = re.compile(rb"https?://[A-Za-z0-9\-._~:/?#\[\]@!$&()*+,;=%]{4,2048}")
 URL_UTF16 = re.compile(rb"h\x00t\x00t\x00p\x00(?:s\x00)?:\x00/\x00/\x00"
-                       rb"(?:[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]\x00){4,2048}")
+                       rb"(?:[A-Za-z0-9\-._~:/?#\[\]@!$&()*+,;=%]\x00){4,2048}")
 SQLITE_MAGIC = b"SQLite format 3\x00"
-TRAIL = ".,;:)]'\""
+TRAIL = ".,;:]'\""
 CHUNK = 8 * 1024 * 1024
 OVERLAP = 4096
 
 
 def _clean(url: str) -> str | None:
     url = url.rstrip(TRAIL)
+    # Drop a trailing ")" only when it has no matching "(" in the URL,
+    # so "wiki/Volatility_(software)" keeps its parenthesis but "(see http://a.com/x)" does not.
+    while url.endswith(")") and url.count(")") > url.count("("):
+        url = url[:-1].rstrip(TRAIL)
     host = url.split("://", 1)[1].split("/", 1)[0].split("?", 1)[0]
     if "." not in host and not host.startswith("localhost"):
         return None

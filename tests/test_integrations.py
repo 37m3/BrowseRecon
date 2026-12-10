@@ -18,6 +18,21 @@ def test_urlscan_ascii_utf16_and_sqlite():
     assert top_domains(urls)[0][1] >= 1
 
 
+def test_urlscan_does_not_glue_neighbouring_strings():
+    # Seen on a real Windows memory image: two strings separated by an apostrophe.
+    data = b"\x00https://en.wikipedia.org/wiki/Volatility_(software)'all/googlechromestan?q=x\x00"
+    urls, _ = scan_stream(io.BytesIO(data))
+    assert "https://en.wikipedia.org/wiki/Volatility_(software)" in urls
+    assert not any("'" in u for u in urls)
+
+
+def test_urlscan_parentheses():
+    data = b" https://en.wikipedia.org/wiki/Volatility_(software) (see http://example.com/page) "
+    urls, _ = scan_stream(io.BytesIO(data))
+    assert "https://en.wikipedia.org/wiki/Volatility_(software)" in urls   # balanced: kept
+    assert "http://example.com/page" in urls                               # unbalanced: stripped
+
+
 def test_urlscan_chunk_boundary_no_double_count():
     url = b"https://boundary.example.com/path"
     data = b"A" * 10_000 + url + b" " + b"B" * 20_000   # URL straddles the first chunk edge
